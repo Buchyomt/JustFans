@@ -68,7 +68,9 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
   const [editCaption, setEditCaption] = useState(post.caption || '');
   const [editMediaUrl, setEditMediaUrl] = useState(post.mediaUrl || '');
   const [editThumbnail, setEditThumbnail] = useState(getPostCover(post));
-  const [editPrice, setEditPrice] = useState(post.priceToUnlock?.toString() || '18.66');
+  const [editPrice, setEditPrice] = useState(post.priceToUnlock?.toString() || '60.00');
+  const [editShortPrice, setEditShortPrice] = useState(post.shortPrice?.toString() || '60.00');
+  const [editLongPrice, setEditLongPrice] = useState(post.longPrice?.toString() || '100.00');
   const [editIsLocked, setEditIsLocked] = useState(Boolean(post.isLocked));
   const [editExtractedFrames, setEditExtractedFrames] = useState([]);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -104,7 +106,9 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
     setEditMediaUrl(post.mediaUrl || '');
     setEditThumbnail(getPostCover(post));
     setEditIsLocked(Boolean(post.isLocked));
-    setEditPrice(post.priceToUnlock?.toString() || '18.66');
+    setEditPrice(post.priceToUnlock?.toString() || '60.00');
+    setEditShortPrice(post.shortPrice?.toString() || '60.00');
+    setEditLongPrice(post.longPrice?.toString() || '100.00');
     setLikes(post.likes || 0);
     setIsLiked(Boolean(post.isLiked));
     setIsUnlocked(post.hasAccess);
@@ -176,11 +180,15 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
     }
   };
 
-  const handleUnlockPost = async () => {
+  const handleUnlockPost = async (option = 'short') => {
     if (!isAuthenticated) return requireLoginPrompt();
-    setUnlocking(true);
+    setUnlocking(option);
     try {
-      const res = await authFetch(`/api/posts/${postData.id}/unlock`, { method: 'POST' });
+      const res = await authFetch(`/api/posts/${postData.id}/unlock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ option })
+      });
       const data = await res.json();
       if (data.success) {
         setIsUnlocked(true);
@@ -305,7 +313,9 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
           mediaUrl: editMediaUrl.trim(),
           thumbnail: editThumbnail,
           isLocked: editIsLocked,
-          priceToUnlock: editIsLocked ? parseFloat(editPrice) || 0 : 0
+          priceToUnlock: editIsLocked ? parseFloat(editPrice) || 60 : 0,
+          shortPrice: editIsLocked ? parseFloat(editShortPrice) || 60 : 0,
+          longPrice: editIsLocked ? parseFloat(editLongPrice) || 100 : 0
         })
       });
       const data = await res.json();
@@ -460,35 +470,61 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
                 alt="Locked preview"
                 className="w-full h-full object-cover filter blur-xl scale-110 opacity-40"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/40 flex flex-col items-center justify-center p-6 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#00aff0] to-[#8b5cf6] p-0.5 mb-3 shadow-xl shadow-cyan-500/25">
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/50 flex flex-col items-center justify-center p-4 sm:p-6 text-center">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-[#00aff0] to-[#8b5cf6] p-0.5 mb-2.5 shadow-xl shadow-cyan-500/25">
                   <div className="w-full h-full bg-[#131722] rounded-[14px] flex items-center justify-center">
-                    <Lock className="w-6 h-6 text-[#00aff0]" />
+                    <Lock className="w-5 h-5 sm:w-6 sm:h-6 text-[#00aff0]" />
                   </div>
                 </div>
-                <h5 className="text-lg font-bold text-white mb-1">Subscriber Exclusive Video</h5>
-                <p className="text-xs text-gray-400 max-w-sm mb-4">
-                  Join <span className="text-white font-semibold">{postData.creator?.name || "Nicole Shayla"}</span>'s VIP channel or unlock this single post to watch now.
+                <h5 className="text-base sm:text-lg font-black text-white mb-1">Uncensored 4K Content Locked</h5>
+                <p className="text-xs text-gray-300 max-w-md mb-3 sm:mb-4">
+                  Select your content format below or join <span className="text-[#00aff0] font-bold">{postData.creator?.name || "Nicole Shayla"}</span>'s VIP club for full uncensored access.
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-3">
+
+                {/* PPV Format Options & Subscription */}
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 max-w-lg">
+                  {/* Short Cut Video ($60.00) */}
+                  <button
+                    type="button"
+                    disabled={Boolean(unlocking)}
+                    onClick={() => handleUnlockPost('short')}
+                    className="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-[#141b2a] hover:bg-[#1f283d] text-cyan-300 border border-cyan-500/40 font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer hover:border-cyan-400"
+                  >
+                    <Film className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>{unlocking === 'short' ? "Unlocking..." : `Short Cut ($${(postData.shortPrice || 60).toFixed(2)})`}</span>
+                  </button>
+
+                  {/* Full 4K Long Session ($100.00) */}
+                  <button
+                    type="button"
+                    disabled={Boolean(unlocking)}
+                    onClick={() => handleUnlockPost('long')}
+                    className="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 hover:opacity-95 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-purple-500/25 transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <span>{unlocking === 'long' ? "Unlocking..." : `Full 4K Session ($${(postData.longPrice || 100).toFixed(2)})`}</span>
+                  </button>
+
+                  {/* Monthly VIP Subscription */}
                   <button
                     type="button"
                     onClick={handleSubscribeClick}
-                    className="px-5 py-2.5 bg-gradient-to-r from-[#00aff0] to-[#8b5cf6] text-white font-extrabold text-xs rounded-full shadow-lg transition cursor-pointer"
+                    className="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-gradient-to-r from-[#00aff0] to-[#8b5cf6] text-white font-extrabold text-xs rounded-xl shadow-lg transition cursor-pointer"
                   >
-                    Subscribe for ${(postData.creator?.monthlyPrice || 60).toFixed(2)}/mo
+                    Subscribe (${(postData.creator?.monthlyPrice || 90).toFixed(2)}/mo)
                   </button>
-                  {postData.priceToUnlock > 0 && (
-                    <button
-                      type="button"
-                      disabled={unlocking}
-                      onClick={handleUnlockPost}
-                      className="px-5 py-2.5 bg-[#1f2638] hover:bg-[#2b354d] text-white border border-[#394663] font-bold text-xs rounded-full transition flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                      <span>{unlocking ? "Unlocking..." : `Unlock Post for $${postData.priceToUnlock.toFixed(2)}`}</span>
-                    </button>
-                  )}
+                </div>
+
+                {/* Direct DM / CashApp link */}
+                <div className="mt-3 flex items-center gap-2 text-[11px] text-gray-400">
+                  <span>Want to pay via CashApp, Gift Cards or Telegram?</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/messages?creator=${postData.creator?.id || 'creator-1'}`)}
+                    className="text-[#00aff0] hover:underline font-bold cursor-pointer"
+                  >
+                    DM Creator
+                  </button>
                 </div>
               </div>
             </div>
@@ -770,7 +806,7 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
               </div>
 
               {/* Paywall & Price */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div>
                   <label className="block text-xs font-bold text-gray-300 mb-1">Access Type</label>
                   <select
@@ -784,13 +820,25 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 mb-1">Single Unlock Price ($)</label>
+                  <label className="block text-xs font-bold text-cyan-300 mb-1">Short Cut Price ($)</label>
                   <input
                     type="number"
                     step="0.01"
                     disabled={!editIsLocked}
-                    value={editPrice}
-                    onChange={(e) => setEditPrice(e.target.value)}
+                    value={editShortPrice}
+                    onChange={(e) => setEditShortPrice(e.target.value)}
+                    className="w-full bg-[#181e2c] border border-[#273148] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00aff0] disabled:opacity-30"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-purple-300 mb-1">Full Long Price ($)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    disabled={!editIsLocked}
+                    value={editLongPrice}
+                    onChange={(e) => setEditLongPrice(e.target.value)}
                     className="w-full bg-[#181e2c] border border-[#273148] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#00aff0] disabled:opacity-30"
                   />
                 </div>

@@ -29,14 +29,21 @@ export const mockUsers = [
     subscriberCount: 5240,
     postCount: 24,
     likeCount: 112000,
-    monthlyPrice: 60.00,
-    vipPrice: 99.00,
+    monthlyPrice: 90.00,
+    vipPrice: 180.00,
     verified: true,
+    socials: {
+      telegram: "uni_ques78",
+      instagram: "uni_ques78",
+      twitter: "uni_ques78",
+      snapchat: "nicoleshayla",
+      whatsapp: ""
+    },
     tiers: [
       {
         id: "tier-nicole-std",
         name: "Standard Fan",
-        price: 60.00,
+        price: 90.00,
         perks: [
           "Full access to 4K uncensored video vault & feed",
           "Daily video drops & private feed",
@@ -46,12 +53,12 @@ export const mockUsers = [
       {
         id: "tier-nicole-vip",
         name: "VIP All-Access",
-        price: 99.00,
+        price: 180.00,
         perks: [
           "All Standard Fan perks",
           "Direct priority 1-on-1 private messaging",
-          "Exclusive custom video requests discount",
-          "Early access to full uncut 4K tapes"
+          "Full uncut 4K video vault & long-length tapes",
+          "Exclusive custom video requests discount & early access"
         ]
       }
     ]
@@ -69,14 +76,21 @@ export const mockUsers = [
     subscriberCount: 2310,
     postCount: 88,
     likeCount: 41200,
-    monthlyPrice: 25.00,
-    vipPrice: 45.00,
+    monthlyPrice: 90.00,
+    vipPrice: 180.00,
     verified: true,
+    socials: {
+      telegram: "chloe_rose",
+      instagram: "chloe_rose",
+      twitter: "chloe_rose",
+      snapchat: "chloe_rose",
+      whatsapp: ""
+    },
     tiers: [
       {
         id: "tier-chloe-std",
         name: "VIP Solo Pass",
-        price: 25.00,
+        price: 90.00,
         perks: [
           "Access to full uncut 4K video catalog",
           "Weekly new solo drops & photo sets",
@@ -86,7 +100,7 @@ export const mockUsers = [
       {
         id: "tier-chloe-vip",
         name: "All-Access Goddess",
-        price: 45.00,
+        price: 180.00,
         perks: [
           "All VIP Solo Pass perks",
           "Exclusive behind-the-scenes & uncensored clips",
@@ -108,18 +122,35 @@ export const mockUsers = [
     subscriberCount: 3670,
     postCount: 110,
     likeCount: 68100,
-    monthlyPrice: 30.00,
-    vipPrice: 50.00,
+    monthlyPrice: 90.00,
+    vipPrice: 180.00,
     verified: true,
+    socials: {
+      telegram: "sashafox_vip",
+      instagram: "sashafox_vip",
+      twitter: "sashafox_vip",
+      snapchat: "sashafox",
+      whatsapp: ""
+    },
     tiers: [
       {
         id: "tier-sasha-std",
         name: "Fan Access",
-        price: 30.00,
+        price: 90.00,
         perks: [
           "Full 4K cosplay photo galleries & video teasers",
           "Monthly themed exclusive wallpaper sets",
           "Private community feed access"
+        ]
+      },
+      {
+        id: "tier-sasha-vip",
+        name: "VIP Goddess Access",
+        price: 180.00,
+        perks: [
+          "All Fan Access perks",
+          "Full uncensored 4K cosplay videos",
+          "Direct 1-on-1 private messaging"
         ]
       }
     ]
@@ -137,18 +168,35 @@ export const mockUsers = [
     subscriberCount: 1940,
     postCount: 65,
     likeCount: 29500,
-    monthlyPrice: 35.00,
-    vipPrice: 60.00,
+    monthlyPrice: 90.00,
+    vipPrice: 180.00,
     verified: true,
+    socials: {
+      telegram: "mayalin_ts",
+      instagram: "mayalin_ts",
+      twitter: "mayalin_ts",
+      snapchat: "mayalin",
+      whatsapp: ""
+    },
     tiers: [
       {
         id: "tier-maya-std",
         name: "Solo Access",
-        price: 35.00,
+        price: 90.00,
         perks: [
           "Weekly uncut 4K solo session drops",
           "High-res uncensored photo sets",
           "Exclusive custom video request access"
+        ]
+      },
+      {
+        id: "tier-maya-vip",
+        name: "VIP Empress Pass",
+        price: 180.00,
+        perks: [
+          "All Solo Access perks",
+          "Full interactive toy play videos & morning shower tapes",
+          "Priority DMs & custom content discount"
         ]
       }
     ]
@@ -187,7 +235,10 @@ export const mockPosts = [
     thumbnail: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=800&auto=format&fit=crop&q=80",
     isLocked: true,
     requiredTier: "Standard Fan",
-    priceToUnlock: 18.66,
+    priceToUnlock: 60.00,
+    shortPrice: 60.00,
+    longPrice: 100.00,
+    contentType: "both",
     likes: 4210,
     commentsCount: 310,
     tipsTotal: 890,
@@ -207,7 +258,10 @@ export const mockPosts = [
     thumbnail: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&auto=format&fit=crop&q=80",
     isLocked: true,
     requiredTier: "VIP All-Access",
-    priceToUnlock: 24.50,
+    priceToUnlock: 60.00,
+    shortPrice: 60.00,
+    longPrice: 100.00,
+    contentType: "both",
     likes: 5690,
     commentsCount: 418,
     tipsTotal: 1450,
@@ -227,7 +281,10 @@ export const mockPosts = [
     thumbnail: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80",
     isLocked: true,
     requiredTier: "VIP Solo Pass",
-    priceToUnlock: 6.99,
+    priceToUnlock: 60.00,
+    shortPrice: 60.00,
+    longPrice: 100.00,
+    contentType: "both",
     likes: 1842,
     commentsCount: 94,
     tipsTotal: 280,

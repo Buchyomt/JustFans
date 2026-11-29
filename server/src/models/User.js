@@ -21,9 +21,16 @@ const UserSchema = new mongoose.Schema({
   subscriberCount: { type: Number, default: 0 },
   postCount: { type: Number, default: 0 },
   likeCount: { type: Number, default: 0 },
-  monthlyPrice: { type: Number, default: 60.00 },
-  vipPrice: { type: Number, default: 99.00 },
+  monthlyPrice: { type: Number, default: 90.00 },
+  vipPrice: { type: Number, default: 180.00 },
   verified: { type: Boolean, default: false },
+  socials: {
+    telegram: { type: String, default: '' },
+    instagram: { type: String, default: '' },
+    twitter: { type: String, default: '' },
+    snapchat: { type: String, default: '' },
+    whatsapp: { type: String, default: '' }
+  },
   tiers: { type: [Object], default: [] }
 }, { timestamps: true });
 

@@ -1,6 +1,7 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { mockUsers, mockPosts } from '../data/mockData.js';
-import { User } from '../models/User.js';
+import { User, MongoUser } from '../models/User.js';
 import { Post } from '../models/Post.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
 import { uploadAvatarMiddleware } from '../middleware/upload.js';
@@ -82,6 +83,9 @@ router.get('/:username', optionalAuth, async (req, res) => {
     success: true,
     creator: {
       ...creator,
+      socials: creator.socials || {},
+      monthlyPrice: creator.monthlyPrice || 90.00,
+      vipPrice: creator.vipPrice || 180.00,
       isSubscribed: Boolean(isSubscribed),
       isFollowing: Boolean(isFollowing),
       postsCount: posts.length
@@ -142,5 +146,68 @@ router.post('/avatar', requireAuth, uploadAvatarMiddleware, (req, res) => {
     return res.status(500).json({ success: false, message: 'Failed to update avatar image.' });
   }
 });
+
+// PUT or POST /api/creators/socials (PROTECTED) - Update social media handles and prices
+const handleUpdateSocials = async (req, res) => {
+  try {
+    const { telegram, instagram, twitter, snapchat, whatsapp, monthlyPrice, vipPrice, bio } = req.body;
+    const currentUser = req.user;
+
+    if (!currentUser.socials) currentUser.socials = {};
+
+    currentUser.socials = {
+      telegram: telegram !== undefined ? telegram.trim().replace(/^@/, '') : (currentUser.socials.telegram || ''),
+      instagram: instagram !== undefined ? instagram.trim().replace(/^@/, '') : (currentUser.socials.instagram || ''),
+      twitter: twitter !== undefined ? twitter.trim().replace(/^@/, '') : (currentUser.socials.twitter || ''),
+      snapchat: snapchat !== undefined ? snapchat.trim() : (currentUser.socials.snapchat || ''),
+      whatsapp: whatsapp !== undefined ? whatsapp.trim() : (currentUser.socials.whatsapp || '')
+    };
+
+    const updates = { socials: currentUser.socials };
+
+    if (monthlyPrice !== undefined) {
+      currentUser.monthlyPrice = Number(monthlyPrice) || 90.00;
+      updates.monthlyPrice = currentUser.monthlyPrice;
+    }
+    if (vipPrice !== undefined) {
+      currentUser.vipPrice = Number(vipPrice) || 180.00;
+      updates.vipPrice = currentUser.vipPrice;
+    }
+    if (bio !== undefined) {
+      currentUser.bio = bio.trim();
+      updates.bio = currentUser.bio;
+    }
+
+    // Sync in-memory creator entry
+    const creator = mockUsers.find(u => u.id === currentUser.id);
+    if (creator) {
+      creator.socials = currentUser.socials;
+      if (updates.monthlyPrice) creator.monthlyPrice = updates.monthlyPrice;
+      if (updates.vipPrice) creator.vipPrice = updates.vipPrice;
+      if (updates.bio) creator.bio = updates.bio;
+    }
+
+    if (mongoose.connection.readyState >= 1) {
+      try {
+        await MongoUser.updateOne({ id: currentUser.id }, { $set: updates });
+      } catch (e) {
+        console.warn('[MongoUser socials update warning]:', e.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      message: "Social media handles and pricing updated successfully!",
+      socials: currentUser.socials,
+      user: currentUser
+    });
+  } catch (err) {
+    console.error('[Update Socials Error]:', err);
+    return res.status(500).json({ success: false, message: "Failed to update social handles." });
+  }
+};
+
+router.put('/socials', requireAuth, handleUpdateSocials);
+router.post('/socials', requireAuth, handleUpdateSocials);
 
 export default router;

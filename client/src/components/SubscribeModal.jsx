@@ -21,7 +21,7 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
   const [selectedTier, setSelectedTier] = useState(creator?.tiers?.[0] || {
     id: "tier-std",
     name: "Standard Fan",
-    price: creator?.monthlyPrice || 60.00,
+    price: creator?.monthlyPrice || 90.00,
     perks: [
       "Full access to 4K uncensored video vault & feed",
       "Daily video drops & private feed",
@@ -41,7 +41,7 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
     {
       id: "tier-std",
       name: "Standard Fan",
-      price: creator?.monthlyPrice || 60.00,
+      price: creator?.monthlyPrice || 90.00,
       perks: [
         "Full access to 4K uncensored video vault & feed",
         "Daily video drops & private feed",
@@ -51,7 +51,7 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
     {
       id: "tier-vip",
       name: "VIP All-Access",
-      price: 99.00,
+      price: creator?.vipPrice || 180.00,
       perks: [
         "All Standard Fan perks",
         "Direct priority 1-on-1 private messaging",
@@ -60,6 +60,14 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
       ]
     }
   ];
+
+  const creatorSocials = creator?.socials || {
+    telegram: 'uni_ques78',
+    instagram: 'uni_ques78',
+    twitter: 'uni_ques78',
+    snapchat: 'nicoleshayla',
+    whatsapp: ''
+  };
 
   const paymentMethods = [
     { 
@@ -258,9 +266,48 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
         {/* Tab 1: Contact Nicole & Payment Info */}
         {activeTab === 'contact' && (
           <div className="space-y-3.5">
+            {/* Direct Social Media DMs */}
             <div>
               <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
-                Nicole's Approved Payment Accounts
+                Direct Social Media DMs (Fastest Response)
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {creatorSocials.telegram && (
+                  <a
+                    href={`https://t.me/${creatorSocials.telegram.replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-2.5 rounded-xl border border-cyan-800/40 bg-cyan-950/30 hover:bg-cyan-900/40 text-cyan-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                  >
+                    <span>✈️ Telegram (@{creatorSocials.telegram.replace(/^@/, '')})</span>
+                  </a>
+                )}
+                {creatorSocials.instagram && (
+                  <a
+                    href={`https://instagram.com/${creatorSocials.instagram.replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-2.5 rounded-xl border border-pink-800/40 bg-pink-950/30 hover:bg-pink-900/40 text-pink-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                  >
+                    <span>📸 Instagram</span>
+                  </a>
+                )}
+                {creatorSocials.twitter && (
+                  <a
+                    href={`https://x.com/${creatorSocials.twitter.replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-2.5 rounded-xl border border-blue-800/40 bg-blue-950/30 hover:bg-blue-900/40 text-blue-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                  >
+                    <span>🐦 Twitter / X</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+                Approved Payment Accounts
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {paymentMethods.map((pm, idx) => (
@@ -301,7 +348,7 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
                 className="w-full py-3.5 bg-gradient-to-r from-[#00aff0] via-[#8b5cf6] to-[#ec4899] hover:opacity-95 text-white font-black text-xs sm:text-sm rounded-2xl shadow-lg shadow-purple-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageSquare className="w-4 h-4" />
-                <span>Message Nicole to Ask for Payment Method</span>
+                <span>Message Creator in Chat for Payment</span>
               </button>
 
               <button
@@ -311,7 +358,7 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
                 className="w-full py-2.5 bg-[#1b2336] hover:bg-[#25304a] text-gray-200 border border-[#2e3b57] font-bold text-xs rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5 text-[#00aff0]" />
-                <span>{notifyLoading ? "Sending Notification..." : "I've Sent Payment (Notify Nicole in Chat)"}</span>
+                <span>{notifyLoading ? "Sending Notification..." : "I've Sent Payment (Notify Creator in Chat)"}</span>
               </button>
             </div>
           </div>
@@ -323,10 +370,10 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
             <div className="bg-[#0e121b] border border-[#22293d] rounded-2xl p-4 text-xs text-gray-300 space-y-1.5 leading-relaxed">
               <p className="font-bold text-white flex items-center gap-1.5">
                 <KeyRound className="w-4 h-4 text-purple-400" />
-                <span>Received your VIP Code from Nicole in Chat?</span>
+                <span>Received your VIP Code from Creator in Chat?</span>
               </p>
               <p className="text-gray-400">
-                After you make payment via CashApp, Gift Cards, or Crypto, Nicole will message you a VIP activation code (e.g. <code className="text-[#00aff0] font-mono font-bold">VIP60</code>) to instantly unlock all 4K videos.
+                After you make payment via CashApp, Gift Cards, or Crypto, the creator will message you a VIP activation code (e.g. <code className="text-[#00aff0] font-mono font-bold">VIP90</code> or <code className="text-[#8b5cf6] font-mono font-bold">VIP180</code>) to instantly unlock all 4K videos.
               </p>
             </div>
 
@@ -336,7 +383,7 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
               </label>
               <input
                 type="text"
-                placeholder="e.g. VIP60"
+                placeholder="e.g. VIP90 or VIP180"
                 value={vipCode}
                 onChange={(e) => setVipCode(e.target.value.toUpperCase())}
                 className="w-full bg-[#181e2c] border border-[#2b354e] rounded-xl px-4 py-3 text-sm text-white font-mono tracking-wider focus:outline-none focus:border-[#00aff0]"

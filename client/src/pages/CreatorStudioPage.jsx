@@ -23,7 +23,8 @@ import {
   Copy,
   KeyRound,
   UserCheck,
-  Shield
+  Shield,
+  MessageSquare
 } from 'lucide-react';
 
 const TEASER_PRESETS = [
@@ -78,7 +79,10 @@ export default function CreatorStudioPage() {
   const [isExtractingFrames, setIsExtractingFrames] = useState(false);
   const [scrubberTime, setScrubberTime] = useState(1);
   const [isLocked, setIsLocked] = useState(true);
-  const [price, setPrice] = useState('18.66');
+  const [price, setPrice] = useState('60.00');
+  const [shortPrice, setShortPrice] = useState('60.00');
+  const [longPrice, setLongPrice] = useState('100.00');
+  const [contentTypePreset, setContentTypePreset] = useState('both'); // 'both', 'short', 'long'
   
   // Real video file upload state
   const [selectedVideoFile, setSelectedVideoFile] = useState(null);
@@ -86,7 +90,7 @@ export default function CreatorStudioPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [publishSuccess, setPublishSuccess] = useState(false);
-  const [activeTab, setActiveTab] = useState('composer'); // 'composer', 'videos', or 'subscribers'
+  const [activeTab, setActiveTab] = useState('composer'); // 'composer', 'videos', 'subscribers', 'socials'
   const [grantUsername, setGrantUsername] = useState('');
   const [grantMsg, setGrantMsg] = useState('');
   const [grantLoading, setGrantLoading] = useState(false);
@@ -98,10 +102,56 @@ export default function CreatorStudioPage() {
   const [isDeletingVideo, setIsDeletingVideo] = useState(false);
   const [customNewCode, setCustomNewCode] = useState('');
   const [newCodeTier, setNewCodeTier] = useState('Standard Fan');
-  const [newCodePrice, setNewCodePrice] = useState('60.00');
+  const [newCodePrice, setNewCodePrice] = useState('90.00');
   const [newCodeNote, setNewCodeNote] = useState('');
   const [codeGenerating, setCodeGenerating] = useState(false);
   const [copiedCode, setCopiedCode] = useState('');
+
+  // Social Handles & Creator Pricing Settings
+  const [socialTelegram, setSocialTelegram] = useState(currentUser?.socials?.telegram || 'uni_ques78');
+  const [socialInstagram, setSocialInstagram] = useState(currentUser?.socials?.instagram || 'uni_ques78');
+  const [socialTwitter, setSocialTwitter] = useState(currentUser?.socials?.twitter || 'uni_ques78');
+  const [socialSnapchat, setSocialSnapchat] = useState(currentUser?.socials?.snapchat || 'nicoleshayla');
+  const [socialWhatsapp, setSocialWhatsapp] = useState(currentUser?.socials?.whatsapp || '');
+  const [creatorMonthlyPrice, setCreatorMonthlyPrice] = useState(currentUser?.monthlyPrice?.toString() || '90.00');
+  const [creatorVipPrice, setCreatorVipPrice] = useState(currentUser?.vipPrice?.toString() || '180.00');
+  const [creatorBio, setCreatorBio] = useState(currentUser?.bio || '');
+  const [savingSocials, setSavingSocials] = useState(false);
+  const [socialsSuccessMsg, setSocialsSuccessMsg] = useState('');
+
+  const handleSaveSocials = async (e) => {
+    e.preventDefault();
+    setSavingSocials(true);
+    setSocialsSuccessMsg('');
+    try {
+      const res = await authFetch('/api/creators/socials', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          telegram: socialTelegram.trim(),
+          instagram: socialInstagram.trim(),
+          twitter: socialTwitter.trim(),
+          snapchat: socialSnapchat.trim(),
+          whatsapp: socialWhatsapp.trim(),
+          monthlyPrice: parseFloat(creatorMonthlyPrice) || 90.00,
+          vipPrice: parseFloat(creatorVipPrice) || 180.00,
+          bio: creatorBio.trim()
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSocialsSuccessMsg('✓ Social media handles and subscription rates updated live in MongoDB Atlas!');
+        if (refreshUser) refreshUser();
+      } else {
+        alert(data.message || 'Failed to update socials');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error saving social accounts');
+    } finally {
+      setSavingSocials(false);
+    }
+  };
 
   const fetchVipCodes = async () => {
     try {
@@ -164,6 +214,18 @@ export default function CreatorStudioPage() {
       const data = await res.json();
       if (data.success) {
         setAnalytics(data);
+        if (data.creator) {
+          if (data.creator.socials) {
+            setSocialTelegram(data.creator.socials.telegram || '');
+            setSocialInstagram(data.creator.socials.instagram || '');
+            setSocialTwitter(data.creator.socials.twitter || '');
+            setSocialSnapchat(data.creator.socials.snapchat || '');
+            setSocialWhatsapp(data.creator.socials.whatsapp || '');
+          }
+          if (data.creator.monthlyPrice) setCreatorMonthlyPrice(data.creator.monthlyPrice.toString());
+          if (data.creator.vipPrice) setCreatorVipPrice(data.creator.vipPrice.toString());
+          if (data.creator.bio) setCreatorBio(data.creator.bio);
+        }
       }
     } catch (err) {
       console.error('Failed to load studio analytics:', err);
@@ -341,6 +403,9 @@ export default function CreatorStudioPage() {
             formData.append('thumbnail', activeThumbnail);
             formData.append('isLocked', isLocked);
             formData.append('priceToUnlock', price);
+            formData.append('shortPrice', shortPrice);
+            formData.append('longPrice', longPrice);
+            formData.append('contentType', contentTypePreset);
 
             const res = await authFetch('/api/videos', {
               method: 'POST',
@@ -365,7 +430,10 @@ export default function CreatorStudioPage() {
               videoUrl: localVideoUrl,
               thumbnail: activeThumbnail,
               isLocked,
-              priceToUnlock: isLocked ? parseFloat(price) : 0
+              priceToUnlock: isLocked ? parseFloat(price) : 0,
+              shortPrice: isLocked ? parseFloat(shortPrice) || 60 : 0,
+              longPrice: isLocked ? parseFloat(longPrice) || 100 : 0,
+              contentType: contentTypePreset
             })
           });
           data = await res.json();
@@ -404,6 +472,9 @@ export default function CreatorStudioPage() {
             mediaType,
             isLocked,
             priceToUnlock: isLocked ? parseFloat(price) : 0,
+            shortPrice: isLocked ? parseFloat(shortPrice) || 60 : 0,
+            longPrice: isLocked ? parseFloat(longPrice) || 100 : 0,
+            contentType: contentTypePreset,
             requiredTier: isLocked ? "Standard Fan" : "free"
           })
         });
@@ -573,6 +644,19 @@ export default function CreatorStudioPage() {
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>VIP Access & Codes</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('socials')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                  activeTab === 'socials' 
+                    ? 'bg-[#00aff0] text-black shadow-md shadow-cyan-500/20' 
+                    : 'text-gray-400 hover:text-white bg-[#1a2133]'
+                }`}
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Social Accounts & Rates</span>
               </button>
             </div>
           </div>
@@ -819,16 +903,16 @@ export default function CreatorStudioPage() {
                 </div>
 
                 {/* Paywall Controls */}
-                <div className="p-4 bg-[#1a2133] rounded-2xl border border-[#2b354e] space-y-3">
+                <div className="p-4 bg-[#1a2133] rounded-2xl border border-[#2b354e] space-y-3.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold text-white flex items-center gap-1.5">
                         <Lock className="w-3.5 h-3.5 text-[#00aff0]" />
-                        <span>Monetize Content (Subscriber-Only & PPV)</span>
+                        <span>Monetize Content (Subscriber-Only & Single Post PPV)</span>
                       </p>
                       <p className="text-[11px] text-gray-400">
                         {isLocked 
-                          ? `🔒 Checked: Locked behind Paywall ($${price} PPV or active subscriber)` 
+                          ? `🔒 Checked: Locked behind Paywall (Short $${shortPrice} / Long $${longPrice})` 
                           : "🔓 Unchecked: 100% FREE Video (Everyone can watch without paying!)"}
                       </p>
                     </div>
@@ -841,18 +925,96 @@ export default function CreatorStudioPage() {
                   </div>
 
                   {isLocked && (
-                    <div className="pt-2 border-t border-[#262c3d] flex items-center gap-3">
-                      <span className="text-xs text-gray-300">Custom PPV / Unlock Price:</span>
-                      <div className="relative w-32">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">$</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0.99"
-                          value={price}
-                          onChange={(e) => setPrice(e.target.value)}
-                          className="w-full bg-[#131722] border border-[#394663] rounded-xl pl-7 pr-3 py-1.5 text-xs text-white font-bold"
-                        />
+                    <div className="pt-3 border-t border-[#262c3d] space-y-3">
+                      <div>
+                        <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1.5">
+                          Content Duration & Pricing Presets (Trans & Nicole Shayla Models)
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setContentTypePreset('short');
+                              setPrice('60.00');
+                              setShortPrice('60.00');
+                            }}
+                            className={`p-2.5 rounded-xl border text-xs font-bold transition cursor-pointer text-left ${
+                              contentTypePreset === 'short'
+                                ? 'bg-cyan-950/60 border-cyan-400 text-cyan-300 shadow-sm'
+                                : 'bg-[#131722] border-[#293348] text-gray-300 hover:border-gray-500'
+                            }`}
+                          >
+                            <span className="block font-black">🎬 Short Video Cut</span>
+                            <span className="text-[10px] text-cyan-400">$60.00 standard rate</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setContentTypePreset('long');
+                              setPrice('100.00');
+                              setLongPrice('100.00');
+                            }}
+                            className={`p-2.5 rounded-xl border text-xs font-bold transition cursor-pointer text-left ${
+                              contentTypePreset === 'long'
+                                ? 'bg-purple-950/60 border-purple-400 text-purple-300 shadow-sm'
+                                : 'bg-[#131722] border-[#293348] text-gray-300 hover:border-gray-500'
+                            }`}
+                          >
+                            <span className="block font-black">👑 Full 4K Session</span>
+                            <span className="text-[10px] text-purple-400">$100.00 uncut long</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setContentTypePreset('both');
+                              setPrice('60.00');
+                              setShortPrice('60.00');
+                              setLongPrice('100.00');
+                            }}
+                            className={`p-2.5 rounded-xl border text-xs font-bold transition cursor-pointer text-left ${
+                              contentTypePreset === 'both'
+                                ? 'bg-gradient-to-r from-cyan-950/60 to-purple-950/60 border-[#00aff0] text-white shadow-sm'
+                                : 'bg-[#131722] border-[#293348] text-gray-300 hover:border-gray-500'
+                            }`}
+                          >
+                            <span className="block font-black">⭐ Both Options</span>
+                            <span className="text-[10px] text-emerald-400">Short $60 / Long $100</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 pt-1">
+                        <div>
+                          <label className="block text-[11px] font-bold text-cyan-300 mb-1">Short Cut Price ($)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.99"
+                            value={shortPrice}
+                            onChange={(e) => {
+                              setShortPrice(e.target.value);
+                              if (contentTypePreset === 'short') setPrice(e.target.value);
+                            }}
+                            className="w-full bg-[#131722] border border-[#394663] rounded-xl px-3 py-1.5 text-xs text-white font-bold"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-purple-300 mb-1">Full Long Price ($)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.99"
+                            value={longPrice}
+                            onChange={(e) => {
+                              setLongPrice(e.target.value);
+                              if (contentTypePreset === 'long') setPrice(e.target.value);
+                            }}
+                            className="w-full bg-[#131722] border border-[#394663] rounded-xl px-3 py-1.5 text-xs text-white font-bold"
+                          />
+                        </div>
                       </div>
                     </div>
                   )}
@@ -1003,11 +1165,16 @@ export default function CreatorStudioPage() {
                   <div>
                     <select
                       value={newCodeTier}
-                      onChange={(e) => setNewCodeTier(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setNewCodeTier(val);
+                        if (val === 'Standard Fan') setNewCodePrice('90.00');
+                        else if (val === 'VIP All-Access') setNewCodePrice('180.00');
+                      }}
                       className="w-full bg-[#181e2c] border border-[#2d3a54] rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none"
                     >
-                      <option value="Standard Fan">Standard ($60)</option>
-                      <option value="VIP All-Access">VIP All-Access ($99)</option>
+                      <option value="Standard Fan">Standard ($90.00)</option>
+                      <option value="VIP All-Access">VIP All-Access ($180.00)</option>
                     </select>
                   </div>
 
@@ -1093,6 +1260,179 @@ export default function CreatorStudioPage() {
                   </div>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* Social Media & Rates Settings Tab */}
+          {activeTab === 'socials' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-black text-white flex items-center gap-1.5">
+                    <MessageSquare className="w-4 h-4 text-[#00aff0]" />
+                    <span>Social Media Handles & Channel Rates</span>
+                  </h3>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Configure your social channels so fans can message you directly on Telegram, Instagram, Twitter/X, and Snapchat to pay or chat!
+                  </p>
+                </div>
+              </div>
+
+              {socialsSuccessMsg && (
+                <div className="p-3.5 bg-emerald-950/50 border border-emerald-500/50 rounded-2xl flex items-center gap-2 text-xs text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                  <span>{socialsSuccessMsg}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSaveSocials} className="space-y-4 bg-[#181e2c] border border-[#2b354e] rounded-2xl p-5 shadow-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Telegram */}
+                  <div>
+                    <label className="block text-xs font-bold text-cyan-300 mb-1 flex items-center gap-1.5">
+                      <span>✈️ Telegram Username</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">@</span>
+                      <input
+                        type="text"
+                        placeholder="uni_ques78"
+                        value={socialTelegram.replace(/^@/, '')}
+                        onChange={(e) => setSocialTelegram(e.target.value)}
+                        className="w-full bg-[#131722] border border-[#2d3a54] rounded-xl pl-7 pr-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00aff0]"
+                      />
+                    </div>
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">Direct link: t.me/{socialTelegram.replace(/^@/, '') || 'username'}</span>
+                  </div>
+
+                  {/* Instagram */}
+                  <div>
+                    <label className="block text-xs font-bold text-pink-300 mb-1 flex items-center gap-1.5">
+                      <span>📸 Instagram Handle</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">@</span>
+                      <input
+                        type="text"
+                        placeholder="uni_ques78"
+                        value={socialInstagram.replace(/^@/, '')}
+                        onChange={(e) => setSocialInstagram(e.target.value)}
+                        className="w-full bg-[#131722] border border-[#2d3a54] rounded-xl pl-7 pr-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00aff0]"
+                      />
+                    </div>
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">Direct link: instagram.com/{socialInstagram.replace(/^@/, '') || 'username'}</span>
+                  </div>
+
+                  {/* Twitter / X */}
+                  <div>
+                    <label className="block text-xs font-bold text-blue-300 mb-1 flex items-center gap-1.5">
+                      <span>🐦 Twitter / X Handle</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">@</span>
+                      <input
+                        type="text"
+                        placeholder="uni_ques78"
+                        value={socialTwitter.replace(/^@/, '')}
+                        onChange={(e) => setSocialTwitter(e.target.value)}
+                        className="w-full bg-[#131722] border border-[#2d3a54] rounded-xl pl-7 pr-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00aff0]"
+                      />
+                    </div>
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">Direct link: x.com/{socialTwitter.replace(/^@/, '') || 'username'}</span>
+                  </div>
+
+                  {/* Snapchat */}
+                  <div>
+                    <label className="block text-xs font-bold text-yellow-300 mb-1 flex items-center gap-1.5">
+                      <span>👻 Snapchat Username</span>
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">@</span>
+                      <input
+                        type="text"
+                        placeholder="nicoleshayla"
+                        value={socialSnapchat.replace(/^@/, '')}
+                        onChange={(e) => setSocialSnapchat(e.target.value)}
+                        className="w-full bg-[#131722] border border-[#2d3a54] rounded-xl pl-7 pr-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00aff0]"
+                      />
+                    </div>
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">Direct link: snapchat.com/add/{socialSnapchat.replace(/^@/, '') || 'username'}</span>
+                  </div>
+
+                  {/* WhatsApp */}
+                  <div>
+                    <label className="block text-xs font-bold text-emerald-300 mb-1 flex items-center gap-1.5">
+                      <span>💬 WhatsApp Phone / Contact (Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="+1 (555) 123-4567"
+                      value={socialWhatsapp}
+                      onChange={(e) => setSocialWhatsapp(e.target.value)}
+                      className="w-full bg-[#131722] border border-[#2d3a54] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#00aff0]"
+                    />
+                  </div>
+
+                  {/* Monthly Standard Subscription Price */}
+                  <div>
+                    <label className="block text-xs font-bold text-cyan-300 mb-1">
+                      Standard Monthly Subscription ($)
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">$</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="1.00"
+                        value={creatorMonthlyPrice}
+                        onChange={(e) => setCreatorMonthlyPrice(e.target.value)}
+                        className="w-full bg-[#131722] border border-[#2d3a54] rounded-xl pl-7 pr-3 py-2.5 text-xs text-white font-bold focus:outline-none focus:border-[#00aff0]"
+                      />
+                    </div>
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">Default: $90.00 / month</span>
+                  </div>
+
+                  {/* VIP All-Access Subscription Price */}
+                  <div>
+                    <label className="block text-xs font-bold text-purple-300 mb-1">
+                      VIP All-Access Monthly Subscription ($)
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">$</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="1.00"
+                        value={creatorVipPrice}
+                        onChange={(e) => setCreatorVipPrice(e.target.value)}
+                        className="w-full bg-[#131722] border border-[#2d3a54] rounded-xl pl-7 pr-3 py-2.5 text-xs text-white font-bold focus:outline-none focus:border-[#00aff0]"
+                      />
+                    </div>
+                    <span className="text-[10px] text-gray-400 mt-0.5 block">Default: $180.00 / month</span>
+                  </div>
+                </div>
+
+                {/* Creator Bio */}
+                <div>
+                  <label className="block text-xs font-bold text-gray-300 mb-1">Creator Channel Bio & Status</label>
+                  <textarea
+                    rows="3"
+                    value={creatorBio}
+                    onChange={(e) => setCreatorBio(e.target.value)}
+                    placeholder="Tell your fans about your exclusive content, rates, and direct DM policies..."
+                    className="w-full bg-[#131722] border border-[#2d3a54] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#00aff0] resize-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingSocials}
+                  className="w-full py-3 bg-gradient-to-r from-[#00aff0] via-[#8b5cf6] to-[#ec4899] text-white font-black text-xs sm:text-sm rounded-xl shadow-lg hover:opacity-95 transition cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{savingSocials ? "Saving to MongoDB Atlas..." : "Save Social Accounts & Channel Rates"}</span>
+                </button>
+              </form>
             </div>
           )}
 

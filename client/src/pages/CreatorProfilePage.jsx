@@ -173,10 +173,96 @@ export default function CreatorProfilePage() {
               }}
               className="px-5 py-2.5 bg-[#00aff0] hover:bg-[#0094cc] text-black font-extrabold text-xs rounded-xl shadow-lg shadow-cyan-500/20 transition cursor-pointer"
             >
-              {creator.isSubscribed ? "Manage Plan" : `Subscribe $${(creator.monthlyPrice || 9.99).toFixed(2)}/mo`}
+              {creator.isSubscribed ? "Manage Plan" : `Subscribe $${(creator.monthlyPrice || 90.00).toFixed(2)}/mo`}
             </button>
           </div>
 
+        </div>
+
+        {/* Direct Social Media Accounts Bar */}
+        <div className="bg-[#131722] border border-[#1f2638] rounded-2xl p-4 mb-6 shadow-md">
+          <div className="flex items-center justify-between mb-2.5 flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-black text-gray-300 uppercase tracking-wider">
+                Direct Social Media & Private DMs:
+              </span>
+              <span className="text-[10px] text-cyan-400 bg-cyan-950/60 border border-cyan-800/40 px-2 py-0.5 rounded-full font-bold">
+                Direct Response
+              </span>
+            </div>
+            <div className="text-[11px] font-bold text-amber-400">
+              Short: $60.00 · Long: $100.00 · VIP: $180/mo
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+            {/* Telegram */}
+            <a
+              href={`https://t.me/${(creator.socials?.telegram || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)).replace(/^@/, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-800/40 text-cyan-300 font-bold text-xs flex items-center gap-1.5 transition"
+            >
+              <span>✈️ Telegram</span>
+              <span className="text-[11px] opacity-75">@{creator.socials?.telegram || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)}</span>
+            </a>
+
+            {/* Instagram */}
+            <a
+              href={`https://instagram.com/${(creator.socials?.instagram || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)).replace(/^@/, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-xl bg-pink-950/40 hover:bg-pink-900/50 border border-pink-800/40 text-pink-300 font-bold text-xs flex items-center gap-1.5 transition"
+            >
+              <span>📸 Instagram</span>
+              <span className="text-[11px] opacity-75">@{creator.socials?.instagram || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)}</span>
+            </a>
+
+            {/* Twitter / X */}
+            <a
+              href={`https://x.com/${(creator.socials?.twitter || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)).replace(/^@/, '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-xl bg-blue-950/40 hover:bg-blue-900/50 border border-blue-800/40 text-blue-300 font-bold text-xs flex items-center gap-1.5 transition"
+            >
+              <span>🐦 Twitter / X</span>
+              <span className="text-[11px] opacity-75">@{creator.socials?.twitter || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)}</span>
+            </a>
+
+            {/* Snapchat */}
+            {(creator.socials?.snapchat || creator.id === 'creator-1') && (
+              <a
+                href={`https://www.snapchat.com/add/${(creator.socials?.snapchat || 'nicoleshayla').replace(/^@/, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-xl bg-yellow-950/40 hover:bg-yellow-900/50 border border-yellow-800/40 text-yellow-300 font-bold text-xs flex items-center gap-1.5 transition"
+              >
+                <span>👻 Snapchat</span>
+                <span className="text-[11px] opacity-75">@{creator.socials?.snapchat || 'nicoleshayla'}</span>
+              </a>
+            )}
+
+            {/* WhatsApp if available */}
+            {creator.socials?.whatsapp && (
+              <a
+                href={`https://wa.me/${creator.socials.whatsapp.replace(/[^0-9]/g, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/40 text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition"
+              >
+                <span>💬 WhatsApp</span>
+              </a>
+            )}
+
+            {/* In-App VIP Chat */}
+            <Link
+              to={isAuthenticated ? `/messages?creator=${creator.id}` : '/login'}
+              className="px-3 py-1.5 rounded-xl bg-purple-950/40 hover:bg-purple-900/50 border border-purple-800/40 text-purple-300 font-bold text-xs flex items-center gap-1.5 transition"
+            >
+              <MessageSquare className="w-3.5 h-3.5 text-purple-400" />
+              <span>In-App VIP Chat</span>
+            </Link>
+          </div>
         </div>
 
         {/* Bio */}
@@ -199,7 +285,7 @@ export default function CreatorProfilePage() {
             <p className="text-[10px] text-gray-400 uppercase font-semibold">Likes</p>
           </div>
           <div>
-            <p className="text-base font-black text-[#00aff0]">${(creator.monthlyPrice || 9.99).toFixed(2)}</p>
+            <p className="text-base font-black text-[#00aff0]">${(creator.monthlyPrice || 90.00).toFixed(2)}</p>
             <p className="text-[10px] text-gray-400 uppercase font-semibold">Per Month</p>
           </div>
         </div>

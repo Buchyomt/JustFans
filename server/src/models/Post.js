@@ -11,7 +11,10 @@ const PostSchema = new mongoose.Schema({
   thumbnail: { type: String, default: '' },
   isLocked: { type: Boolean, default: false },
   requiredTier: { type: String, default: 'free' },
-  priceToUnlock: { type: Number, default: 0 },
+  priceToUnlock: { type: Number, default: 60.00 },
+  shortPrice: { type: Number, default: 60.00 },
+  longPrice: { type: Number, default: 100.00 },
+  contentType: { type: String, default: 'both' }, // 'both' | 'short' | 'long'
   likes: { type: Number, default: 0 },
   commentsCount: { type: Number, default: 0 },
   tipsTotal: { type: Number, default: 0 },
@@ -43,7 +46,10 @@ export class PostModel {
             mediaUrl: d.mediaUrl || '',
             thumbnail: d.thumbnail || '',
             isLocked: Boolean(d.isLocked),
-            priceToUnlock: Number(d.priceToUnlock) || 0
+            priceToUnlock: Number(d.priceToUnlock) || 60,
+            shortPrice: Number(d.shortPrice) || 60,
+            longPrice: Number(d.longPrice) || 100,
+            contentType: d.contentType || 'both'
           }));
 
           // Keep in-memory cache synchronized with MongoDB Atlas

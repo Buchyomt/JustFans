@@ -124,7 +124,7 @@ router.post('/', requireAuth, async (req, res) => {
     return res.status(403).json({ success: false, message: "Only creators can publish posts." });
   }
 
-  const { title, caption, mediaType, mediaUrl, thumbnail, isLocked, requiredTier, priceToUnlock, tags } = req.body;
+  const { title, caption, mediaType, mediaUrl, thumbnail, isLocked, requiredTier, priceToUnlock, shortPrice, longPrice, contentType, tags } = req.body;
 
   if (!title) {
     return res.status(400).json({ success: false, message: "Post title is required." });
@@ -143,7 +143,10 @@ router.post('/', requireAuth, async (req, res) => {
     thumbnail: resolvedCover,
     isLocked: Boolean(isLocked),
     requiredTier: requiredTier || (isLocked ? "Standard Fan" : "free"),
-    priceToUnlock: Number(priceToUnlock) || 0,
+    priceToUnlock: Number(priceToUnlock) || Number(shortPrice) || 60.00,
+    shortPrice: Number(shortPrice) || 60.00,
+    longPrice: Number(longPrice) || 100.00,
+    contentType: contentType || "both",
     likes: 0,
     commentsCount: 0,
     tipsTotal: 0,
@@ -262,32 +265,65 @@ router.post('/:id/tip', requireAuth, (req, res) => {
   });
 });
 
-// POST /api/posts/:id/unlock (PROTECTED)
-router.post('/:id/unlock', requireAuth, (req, res) => {
-  const post = mockPosts.find(p => p.id === req.params.id);
-  if (!post) {
-    return res.status(404).json({ success: false, message: "Post not found." });
+// POST /api/posts/:id/unlock (PROTECTED - Unlock Short ($60) or Long ($100) Content)
+router.post('/:id/unlock', requireAuth, async (req, res) => {
+  try {
+    const post = (await Post.findById(req.params.id)) || mockPosts.find(p => p.id === req.params.id);
+    if (!post) {
+      return res.status(404).json({ success: false, message: "Post not found." });
+    }
+
+    const currentUser = req.user;
+    const { tier, option } = req.body;
+    const selectedOption = tier || option || 'short';
+
+    let cost = post.priceToUnlock || 60.00;
+    if (selectedOption === 'long') {
+      cost = post.longPrice || 100.00;
+    } else if (selectedOption === 'short') {
+      cost = post.shortPrice || 60.00;
+    }
+
+    if (currentUser.walletBalance < cost) {
+      return res.status(400).json({
+        success: false,
+        message: `Insufficient wallet funds ($${currentUser.walletBalance.toFixed(2)}). Unlocking ${selectedOption === 'long' ? 'Full Long-Length 4K Video ($100)' : 'Short Video ($60)'} costs $${cost.toFixed(2)}. Please top up or message creator for direct VIP payment.`,
+        requiredAmount: cost,
+        walletBalance: currentUser.walletBalance
+      });
+    }
+
+    currentUser.walletBalance -= cost;
+    if (mongoose.connection.readyState >= 1) {
+      try {
+        await MongoUser.updateOne({ id: currentUser.id }, { $inc: { walletBalance: -cost } });
+      } catch (e) {}
+    }
+
+    if (!post.unlockedUsers) post.unlockedUsers = [];
+    if (!post.unlockedUsers.includes(currentUser.id)) {
+      post.unlockedUsers.push(currentUser.id);
+    }
+
+    if (!post.unlockedTiers) post.unlockedTiers = [];
+    post.unlockedTiers.push({ userId: currentUser.id, tier: selectedOption, unlockedAt: new Date().toISOString() });
+
+    await Post.update(post.id, {
+      unlockedUsers: post.unlockedUsers,
+      unlockedTiers: post.unlockedTiers
+    });
+
+    return res.json({
+      success: true,
+      message: `${selectedOption === 'long' ? 'Full Long-Length 4K Video ($100)' : 'Short Video ($60)'} unlocked successfully!`,
+      post: enrichPost(post, currentUser),
+      newBalance: currentUser.walletBalance,
+      unlockedTier: selectedOption
+    });
+  } catch (err) {
+    console.error('[Unlock Post Error]:', err);
+    return res.status(500).json({ success: false, message: "Failed to unlock post." });
   }
-
-  const currentUser = req.user;
-  const cost = post.priceToUnlock || 4.99;
-
-  if (currentUser.walletBalance < cost) {
-    return res.status(400).json({ success: false, message: "Insufficient wallet funds to unlock this post." });
-  }
-
-  currentUser.walletBalance -= cost;
-  if (!post.unlockedUsers) post.unlockedUsers = [];
-  if (!post.unlockedUsers.includes(currentUser.id)) {
-    post.unlockedUsers.push(currentUser.id);
-  }
-
-  res.json({
-    success: true,
-    message: "Post unlocked successfully!",
-    post: enrichPost(post, currentUser),
-    newBalance: currentUser.walletBalance
-  });
 });
 
 // POST /api/posts/:id/bookmark (PROTECTED)

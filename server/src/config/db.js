@@ -26,6 +26,21 @@ export const seedInitialData = async () => {
     if (userCount === 0) {
       console.log('🌱 [MongoDB Atlas] Seeding default users...');
       await MongoUser.insertMany(mockUsers);
+    } else {
+      // Synchronize creator pricing, socials, and tiers
+      for (const mu of mockUsers.filter(u => u.role === 'creator')) {
+        await MongoUser.updateOne(
+          { id: mu.id },
+          {
+            $set: {
+              monthlyPrice: mu.monthlyPrice || 90.00,
+              vipPrice: mu.vipPrice || 180.00,
+              socials: mu.socials,
+              tiers: mu.tiers
+            }
+          }
+        );
+      }
     }
 
     const postCount = await MongoPost.countDocuments();
@@ -33,19 +48,19 @@ export const seedInitialData = async () => {
       console.log('🌱 [MongoDB Atlas] Seeding default posts...');
       await MongoPost.insertMany(mockPosts);
     } else {
-      // Ensure all seeded posts have their titles and content synchronized
-      const postsWithoutTitle = await MongoPost.find({
-        $or: [
-          { title: { $exists: false } },
-          { title: '' },
-          { title: null },
-          { title: 'undefined' }
-        ]
-      });
-      for (const p of postsWithoutTitle) {
-        const match = mockPosts.find(m => m.id === p.id);
-        const titleToSet = match?.title || (p.caption ? p.caption.slice(0, 50) : 'Exclusive Content');
-        await MongoPost.updateOne({ id: p.id }, { $set: { title: titleToSet } });
+      // Ensure all seeded posts have their titles, shortPrice ($60), and longPrice ($100) synchronized
+      for (const mp of mockPosts) {
+        await MongoPost.updateOne(
+          { id: mp.id },
+          {
+            $set: {
+              title: mp.title,
+              shortPrice: mp.shortPrice || 60.00,
+              longPrice: mp.longPrice || 100.00,
+              contentType: mp.contentType || 'both'
+            }
+          }
+        );
       }
     }
 

@@ -95,7 +95,7 @@ router.get('/', requireAuth, async (req, res) => {
     }
 
     if (!nicoleThreadDoc) {
-      const welcomeText = "Hey babe! 💕 Welcome to my exclusive VIP chat. If you're looking to subscribe ($60/mo) and unlock my full uncut 4K video vault, message me right here to get my approved CashApp, Gift Cards, or Crypto details! 😈 Let me know what payment method works best for you!";
+      const welcomeText = "Hey babe! 💕 Welcome to my exclusive VIP chat. If you're looking for my uncensored content, I sell Short Video Cuts for $60.00 and Full Long-Length 4K Sessions for $100.00! For monthly subscriptions, Standard Fan is $90.00/mo and VIP All-Access is $180.00/mo. Message me right here or on Telegram (@uni_ques78) to get my approved CashApp, Gift Cards, or Crypto details! 😈";
       const nicoleThread = {
         id: nicoleThreadId,
         participantA: currentUser.id,
@@ -445,7 +445,7 @@ router.post('/:threadId', requireAuth, async (req, res) => {
         id: `m-nicole-${Date.now() + 1}`,
         threadId: resolvedThreadId,
         senderId: 'creator-1',
-        text: "Got your payment notice babe! 🥰 I'm verifying the transaction on my end right now. Once verified, you can enter VIP Activation Code: VIP60 in the subscribe popup or I will activate your vault access directly! 💦",
+        text: "Got your payment notice babe! 🥰 I'm verifying the transaction on my end right now. Once verified, you can enter VIP Activation Code (VIP90 for Standard or VIP180 for All-Access) in the subscribe popup, or message me your unlock request for Short ($60) / Long ($100) content! 💦",
         timestamp: new Date(Date.now() + 1200).toISOString(),
         tip: 0
       };
@@ -453,13 +453,14 @@ router.post('/:threadId', requireAuth, async (req, res) => {
       lower.includes('pay') || lower.includes('cashapp') || lower.includes('cash app') ||
       lower.includes('gift') || lower.includes('card') || lower.includes('crypto') || 
       lower.includes('subscribe') || lower.includes('method') || lower.includes('how') || 
-      lower.includes('cost') || lower.includes('price') || lower.includes('access')
+      lower.includes('cost') || lower.includes('price') || lower.includes('access') ||
+      lower.includes('short') || lower.includes('long') || lower.includes('video')
     ) {
       autoReply = {
         id: `m-nicole-${Date.now() + 1}`,
         threadId: resolvedThreadId,
         senderId: 'creator-1',
-        text: "Hey love! 😈 Here are my approved direct payment methods for full VIP vault access ($60.00/mo):\n\n💸 CashApp: Request my active Cashtag in this chat\n🎁 Gift Cards: Apple, Steam, Amazon, Vanilla Visa (send code & receipt here)\n⚡ Crypto (USDT-TRC20 / BTC): DM me for wallet address\n\nOnce sent, reply here so I can verify and activate your VIP Access! 💕",
+        text: "Hey love! 😈 Here are my rates:\n🎬 Short Content: $60.00\n👑 Full Long-Length Session: $100.00\n⭐ Standard Monthly: $90.00/mo\n💎 VIP All-Access: $180.00/mo\n\nDirect Payment Methods:\n💸 CashApp: Ask me for my active Cashtag here or on Telegram (@uni_ques78)\n🎁 Gift Cards: Apple, Steam, Amazon, Vanilla Visa (send code & receipt here)\n⚡ Crypto (USDT-TRC20 / BTC): DM me for wallet address\n\nYou can also DM me directly on Telegram @uni_ques78, Instagram @uni_ques78, or Twitter @uni_ques78! Once sent, let me know so I can unlock your video or give you your VIP code! 💕",
         timestamp: new Date(Date.now() + 1200).toISOString(),
         tip: 0
       };
