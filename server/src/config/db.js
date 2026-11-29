@@ -64,6 +64,56 @@ export const seedInitialData = async () => {
       }
     }
 
+    // Explicitly update Nicole Shayla's official handles and subscription rates
+    await MongoUser.updateOne(
+      { id: 'creator-1' },
+      {
+        $set: {
+          'socials.instagram': 'shaylancls0',
+          'socials.telegram': 'tshaylanikki',
+          'socials.whatsapp': '',
+          monthlyPrice: 90.00,
+          vipPrice: 180.00
+        }
+      }
+    );
+
+    // Explicitly update Nicole's recent number-title video post to seductive and erotic title & caption
+    const eroticTitle = "😈 Nicole's Dripping Wet 9\" TS Cock Play & Anal Fantasy 💦 [UNCENSORED 4K]";
+    const eroticCaption = "Babe, I was so horny tonight I couldn't stop playing with my fat 9-inch cock and tight little ass until I was completely soaked and trembling... 💦 Watch me stroke, tease, and moan your name in raw 4K quality! 😈 Grab the Short Preview Cut ($60) or unlock the Full Uncut 4K Long Session ($100) now! DM me directly on Telegram (@tshaylanikki) or Instagram (@shaylancls0) for CashApp / Crypto payment 💕";
+    
+    await MongoPost.updateMany(
+      { $or: [{ id: 'post-vid-1795855812198' }, { title: /2026.*09.*25/ }] },
+      {
+        $set: {
+          title: eroticTitle,
+          caption: eroticCaption,
+          shortPrice: 60.00,
+          longPrice: 100.00,
+          priceToUnlock: 60.00,
+          isLocked: true,
+          contentType: 'both'
+        }
+      }
+    );
+
+    try {
+      const { MongoVideo } = await import('../models/Video.js');
+      await MongoVideo.updateMany(
+        { $or: [{ title: /2026.*09.*25/ }, { videoUrl: /video-1795990751476/ }] },
+        {
+          $set: {
+            title: eroticTitle,
+            description: eroticCaption,
+            shortPrice: 60.00,
+            longPrice: 100.00,
+            priceToUnlock: 60.00,
+            isLocked: true
+          }
+        }
+      );
+    } catch (_vidErr) {}
+
     const threadCount = await MongoThread.countDocuments();
     if (threadCount === 0) {
       console.log('🌱 [MongoDB Atlas] Seeding initial VIP thread...');

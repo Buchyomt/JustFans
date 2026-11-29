@@ -33,10 +33,8 @@ export const mockUsers = [
     vipPrice: 180.00,
     verified: true,
     socials: {
-      telegram: "uni_ques78",
-      instagram: "uni_ques78",
-      twitter: "uni_ques78",
-      snapchat: "nicoleshayla",
+      telegram: "tshaylanikki",
+      instagram: "shaylancls0",
       whatsapp: ""
     },
     tiers: [

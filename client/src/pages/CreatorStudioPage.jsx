@@ -108,10 +108,10 @@ export default function CreatorStudioPage() {
   const [copiedCode, setCopiedCode] = useState('');
 
   // Social Handles & Creator Pricing Settings
-  const [socialTelegram, setSocialTelegram] = useState(currentUser?.socials?.telegram || 'uni_ques78');
-  const [socialInstagram, setSocialInstagram] = useState(currentUser?.socials?.instagram || 'uni_ques78');
-  const [socialTwitter, setSocialTwitter] = useState(currentUser?.socials?.twitter || 'uni_ques78');
-  const [socialSnapchat, setSocialSnapchat] = useState(currentUser?.socials?.snapchat || 'nicoleshayla');
+  const [socialTelegram, setSocialTelegram] = useState(currentUser?.socials?.telegram || 'tshaylanikki');
+  const [socialInstagram, setSocialInstagram] = useState(currentUser?.socials?.instagram || 'shaylancls0');
+  const [socialTwitter, setSocialTwitter] = useState(currentUser?.socials?.twitter || '');
+  const [socialSnapchat, setSocialSnapchat] = useState(currentUser?.socials?.snapchat || '');
   const [socialWhatsapp, setSocialWhatsapp] = useState(currentUser?.socials?.whatsapp || '');
   const [creatorMonthlyPrice, setCreatorMonthlyPrice] = useState(currentUser?.monthlyPrice?.toString() || '90.00');
   const [creatorVipPrice, setCreatorVipPrice] = useState(currentUser?.vipPrice?.toString() || '180.00');

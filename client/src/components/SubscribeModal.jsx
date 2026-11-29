@@ -62,10 +62,8 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
   ];
 
   const creatorSocials = creator?.socials || {
-    telegram: 'uni_ques78',
-    instagram: 'uni_ques78',
-    twitter: 'uni_ques78',
-    snapchat: 'nicoleshayla',
+    telegram: 'tshaylanikki',
+    instagram: 'shaylancls0',
     whatsapp: ''
   };
 
@@ -266,42 +264,47 @@ export default function SubscribeModal({ creator, onClose, onSubscribeSuccess })
         {/* Tab 1: Contact Nicole & Payment Info */}
         {activeTab === 'contact' && (
           <div className="space-y-3.5">
-            {/* Direct Social Media DMs */}
+            {/* Direct Social Media DMs (IG, Telegram, WhatsApp) */}
             <div>
               <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
                 Direct Social Media DMs (Fastest Response)
               </p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {creatorSocials.telegram && (
-                  <a
-                    href={`https://t.me/${creatorSocials.telegram.replace(/^@/, '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl border border-cyan-800/40 bg-cyan-950/30 hover:bg-cyan-900/40 text-cyan-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                  >
-                    <span>✈️ Telegram (@{creatorSocials.telegram.replace(/^@/, '')})</span>
-                  </a>
-                )}
-                {creatorSocials.instagram && (
-                  <a
-                    href={`https://instagram.com/${creatorSocials.instagram.replace(/^@/, '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl border border-pink-800/40 bg-pink-950/30 hover:bg-pink-900/40 text-pink-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                  >
-                    <span>📸 Instagram</span>
-                  </a>
-                )}
-                {creatorSocials.twitter && (
-                  <a
-                    href={`https://x.com/${creatorSocials.twitter.replace(/^@/, '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-2.5 rounded-xl border border-blue-800/40 bg-blue-950/30 hover:bg-blue-900/40 text-blue-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                  >
-                    <span>🐦 Twitter / X</span>
-                  </a>
-                )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <a
+                  href={`https://instagram.com/${(creatorSocials.instagram || 'shaylancls0').replace(/^@/, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2.5 rounded-xl border border-pink-700/50 bg-gradient-to-r from-pink-950/60 to-rose-950/60 hover:border-pink-500 text-pink-300 font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm"
+                >
+                  <span>📸 Instagram</span>
+                  <span className="text-[10px] opacity-80">(@{(creatorSocials.instagram || 'shaylancls0').replace(/^@/, '')})</span>
+                </a>
+
+                <a
+                  href={`https://t.me/${(creatorSocials.telegram || 'tshaylanikki').replace(/^@/, '').replace('https://t.me/', '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2.5 rounded-xl border border-cyan-800/50 bg-cyan-950/40 hover:border-cyan-400 text-cyan-300 font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm"
+                >
+                  <span>✈️ Telegram</span>
+                  <span className="text-[10px] opacity-80">(@{(creatorSocials.telegram || 'tshaylanikki').replace(/^@/, '').replace('https://t.me/', '')})</span>
+                </a>
+
+                <a
+                  href={creatorSocials.whatsapp ? `https://wa.me/${creatorSocials.whatsapp.replace(/[^0-9]/g, '')}` : `https://t.me/${(creatorSocials.telegram || 'tshaylanikki').replace(/^@/, '').replace('https://t.me/', '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    if (!creatorSocials.whatsapp) {
+                      e.preventDefault();
+                      alert(`WhatsApp number coming soon! Please message Nicole right now on Telegram (@${(creatorSocials.telegram || 'tshaylanikki').replace(/^@/, '')}) or Instagram (@${(creatorSocials.instagram || 'shaylancls0').replace(/^@/, '')})!`);
+                    }
+                  }}
+                  className="p-2.5 rounded-xl border border-emerald-800/50 bg-emerald-950/40 hover:border-emerald-400 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer"
+                >
+                  <span>💬 WhatsApp</span>
+                  <span className="text-[10px] opacity-80">{creatorSocials.whatsapp ? `+${creatorSocials.whatsapp}` : '(Direct)'}</span>
+                </a>
               </div>
             </div>
 

@@ -516,14 +516,32 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
                 </div>
 
                 {/* Direct DM / CashApp link */}
-                <div className="mt-3 flex items-center gap-2 text-[11px] text-gray-400">
-                  <span>Want to pay via CashApp, Gift Cards or Telegram?</span>
+                <div className="mt-3 flex items-center justify-center gap-2 sm:gap-2.5 flex-wrap text-[11px] text-gray-400">
+                  <span>Pay via CashApp or Crypto?</span>
+                  <a
+                    href={`https://t.me/${(postData.creator?.socials?.telegram || 'tshaylanikki').replace(/^@/, '').replace('https://t.me/', '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-cyan-400 hover:underline font-bold flex items-center gap-1"
+                  >
+                    <span>✈️ Telegram</span>
+                  </a>
+                  <span>·</span>
+                  <a
+                    href={`https://instagram.com/${(postData.creator?.socials?.instagram || 'shaylancls0').replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-pink-400 hover:underline font-bold flex items-center gap-1"
+                  >
+                    <span>📸 Instagram</span>
+                  </a>
+                  <span>·</span>
                   <button
                     type="button"
                     onClick={() => navigate(`/messages?creator=${postData.creator?.id || 'creator-1'}`)}
                     className="text-[#00aff0] hover:underline font-bold cursor-pointer"
                   >
-                    DM Creator
+                    💬 In-App VIP Chat
                   </button>
                 </div>
               </div>

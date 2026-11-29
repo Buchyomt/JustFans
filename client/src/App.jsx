@@ -15,6 +15,7 @@ import BookmarksPage from './pages/BookmarksPage';
 import ProfilePage from './pages/ProfilePage';
 import AuthPage from './pages/AuthPage';
 import Footer from './components/Footer';
+import FloatingSocialWidget from './components/FloatingSocialWidget';
 
 
 
@@ -96,6 +97,7 @@ function AppLayout() {
     return (
       <div className="min-h-screen bg-[#0b0e14] text-slate-100 flex flex-col font-sans selection:bg-[#00aff0] selection:text-black">
         <LandingPage />
+        <FloatingSocialWidget />
         <Footer />
       </div>
     );
@@ -168,6 +170,9 @@ function AppLayout() {
           </Routes>
         </main>
       </div>
+
+      {/* Direct Floating Social Messaging Action Buttons (Instagram, Telegram, WhatsApp) */}
+      <FloatingSocialWidget />
 
       {/* Global Trust & Legal Footer */}
       <Footer />

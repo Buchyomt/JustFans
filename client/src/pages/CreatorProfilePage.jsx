@@ -196,68 +196,49 @@ export default function CreatorProfilePage() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-            {/* Telegram */}
-            <a
-              href={`https://t.me/${(creator.socials?.telegram || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)).replace(/^@/, '')}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-xl bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-800/40 text-cyan-300 font-bold text-xs flex items-center gap-1.5 transition"
-            >
-              <span>✈️ Telegram</span>
-              <span className="text-[11px] opacity-75">@{creator.socials?.telegram || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)}</span>
-            </a>
-
             {/* Instagram */}
             <a
-              href={`https://instagram.com/${(creator.socials?.instagram || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)).replace(/^@/, '')}`}
+              href={`https://instagram.com/${(creator.socials?.instagram || (creator.id === 'creator-1' ? 'shaylancls0' : creator.username)).replace(/^@/, '')}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-xl bg-pink-950/40 hover:bg-pink-900/50 border border-pink-800/40 text-pink-300 font-bold text-xs flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:opacity-90 text-white font-black text-xs flex items-center gap-1.5 transition shadow-md"
             >
               <span>📸 Instagram</span>
-              <span className="text-[11px] opacity-75">@{creator.socials?.instagram || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)}</span>
+              <span className="text-[11px] opacity-90">@{creator.socials?.instagram || (creator.id === 'creator-1' ? 'shaylancls0' : creator.username)}</span>
             </a>
 
-            {/* Twitter / X */}
+            {/* Telegram */}
             <a
-              href={`https://x.com/${(creator.socials?.twitter || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)).replace(/^@/, '')}`}
+              href={`https://t.me/${(creator.socials?.telegram || (creator.id === 'creator-1' ? 'tshaylanikki' : creator.username)).replace(/^@/, '').replace('https://t.me/', '')}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-xl bg-blue-950/40 hover:bg-blue-900/50 border border-blue-800/40 text-blue-300 font-bold text-xs flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-xl bg-[#0088cc] hover:bg-[#0099e6] text-white font-black text-xs flex items-center gap-1.5 transition shadow-md"
             >
-              <span>🐦 Twitter / X</span>
-              <span className="text-[11px] opacity-75">@{creator.socials?.twitter || (creator.id === 'creator-1' ? 'uni_ques78' : creator.username)}</span>
+              <span>✈️ Telegram</span>
+              <span className="text-[11px] opacity-90">@{creator.socials?.telegram || (creator.id === 'creator-1' ? 'tshaylanikki' : creator.username)}</span>
             </a>
 
-            {/* Snapchat */}
-            {(creator.socials?.snapchat || creator.id === 'creator-1') && (
-              <a
-                href={`https://www.snapchat.com/add/${(creator.socials?.snapchat || 'nicoleshayla').replace(/^@/, '')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-xl bg-yellow-950/40 hover:bg-yellow-900/50 border border-yellow-800/40 text-yellow-300 font-bold text-xs flex items-center gap-1.5 transition"
-              >
-                <span>👻 Snapchat</span>
-                <span className="text-[11px] opacity-75">@{creator.socials?.snapchat || 'nicoleshayla'}</span>
-              </a>
-            )}
-
-            {/* WhatsApp if available */}
-            {creator.socials?.whatsapp && (
-              <a
-                href={`https://wa.me/${creator.socials.whatsapp.replace(/[^0-9]/g, '')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/40 text-emerald-300 font-bold text-xs flex items-center gap-1.5 transition"
-              >
-                <span>💬 WhatsApp</span>
-              </a>
-            )}
+            {/* WhatsApp */}
+            <a
+              href={creator.socials?.whatsapp ? `https://wa.me/${creator.socials.whatsapp.replace(/[^0-9]/g, '')}` : `https://t.me/${(creator.socials?.telegram || (creator.id === 'creator-1' ? 'tshaylanikki' : creator.username)).replace(/^@/, '').replace('https://t.me/', '')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => {
+                if (!creator.socials?.whatsapp) {
+                  e.preventDefault();
+                  alert(`WhatsApp number is coming soon! Please message Nicole right now directly on Telegram (@${creator.socials?.telegram || 'tshaylanikki'}) or Instagram (@${creator.socials?.instagram || 'shaylancls0'})!`);
+                }
+              }}
+              className="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#22bf5b] text-white font-black text-xs flex items-center gap-1.5 transition shadow-md cursor-pointer"
+            >
+              <span>💬 WhatsApp</span>
+              <span className="text-[11px] opacity-90">{creator.socials?.whatsapp ? `+${creator.socials.whatsapp}` : '(Direct Line)'}</span>
+            </a>
 
             {/* In-App VIP Chat */}
             <Link
               to={isAuthenticated ? `/messages?creator=${creator.id}` : '/login'}
-              className="px-3 py-1.5 rounded-xl bg-purple-950/40 hover:bg-purple-900/50 border border-purple-800/40 text-purple-300 font-bold text-xs flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-xl bg-[#1b2336] hover:bg-[#25304a] text-purple-300 border border-purple-800/40 font-bold text-xs flex items-center gap-1.5 transition"
             >
               <MessageSquare className="w-3.5 h-3.5 text-purple-400" />
               <span>In-App VIP Chat</span>
