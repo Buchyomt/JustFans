@@ -293,7 +293,7 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const isMatch = await User.comparePassword(password, user.passwordHash);
+    const isMatch = await User.comparePassword(password, user.passwordHash, user);
     if (!isMatch) {
       return res.status(401).json({
         success: false,

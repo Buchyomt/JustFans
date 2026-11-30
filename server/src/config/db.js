@@ -27,7 +27,8 @@ export const seedInitialData = async () => {
       console.log('🌱 [MongoDB Atlas] Seeding default users...');
       await MongoUser.insertMany(mockUsers);
     } else {
-      // Synchronize creator pricing, socials, and tiers
+      // Synchronize creator pricing, socials, tiers, and valid bcrypt passwordHash for all models and demo accounts
+      const validDemoHash = "$2b$10$wnik02PYHJL0T7wZ4.ls3usX99LTOXiHumNJWFqyfoBPivHGu1D9.";
       for (const mu of mockUsers.filter(u => u.role === 'creator')) {
         await MongoUser.updateOne(
           { id: mu.id },
@@ -36,11 +37,16 @@ export const seedInitialData = async () => {
               monthlyPrice: mu.monthlyPrice || 90.00,
               vipPrice: mu.vipPrice || 180.00,
               socials: mu.socials,
-              tiers: mu.tiers
+              tiers: mu.tiers,
+              passwordHash: validDemoHash
             }
           }
         );
       }
+      await MongoUser.updateOne(
+        { id: 'user-fan-1' },
+        { $set: { passwordHash: validDemoHash } }
+      );
     }
 
     const postCount = await MongoPost.countDocuments();
