@@ -78,16 +78,18 @@ export const seedInitialData = async () => {
       }
     );
 
-    // Explicitly update Nicole's recent number-title video post to seductive and erotic title & caption
+    // Explicitly update Nicole's recent number-title video post to seductive and erotic title & caption and permanent GridFS mediaUrl
     const eroticTitle = "😈 Nicole's Dripping Wet 9\" TS Cock Play & Anal Fantasy 💦 [UNCENSORED 4K]";
     const eroticCaption = "Babe, I was so horny tonight I couldn't stop playing with my fat 9-inch cock and tight little ass until I was completely soaked and trembling... 💦 Watch me stroke, tease, and moan your name in raw 4K quality! 😈 Grab the Short Preview Cut ($60) or unlock the Full Uncut 4K Long Session ($100) now! DM me directly on Telegram (@tshaylanikki) or Instagram (@shaylancls0) for CashApp / Crypto payment 💕";
-    
+    const realGridFSVideoUrl = "/api/videos/stream/video-1795855812168-359971415-2026-11-16_09-25-13_0.mp4";
+
     await MongoPost.updateMany(
-      { $or: [{ id: 'post-vid-1795855812198' }, { title: /2026.*09.*25/ }] },
+      { $or: [{ id: 'post-vid-1795855812198' }, { title: /2026.*09.*25/ }, { title: /Nicole.*Cock Play/ }] },
       {
         $set: {
           title: eroticTitle,
           caption: eroticCaption,
+          mediaUrl: realGridFSVideoUrl,
           shortPrice: 60.00,
           longPrice: 100.00,
           priceToUnlock: 60.00,
@@ -100,11 +102,12 @@ export const seedInitialData = async () => {
     try {
       const { MongoVideo } = await import('../models/Video.js');
       await MongoVideo.updateMany(
-        { $or: [{ title: /2026.*09.*25/ }, { videoUrl: /video-1795990751476/ }] },
+        { $or: [{ title: /2026.*09.*25/ }, { videoUrl: /video-1795990751476/ }, { title: /Nicole.*Cock Play/ }] },
         {
           $set: {
             title: eroticTitle,
             description: eroticCaption,
+            videoUrl: realGridFSVideoUrl,
             shortPrice: 60.00,
             longPrice: 100.00,
             priceToUnlock: 60.00,

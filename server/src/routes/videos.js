@@ -110,13 +110,22 @@ router.get('/stream/:filename', async (req, res) => {
   if (db && bucket) {
     try {
       const cleanName = filename.replace(/\.(mp4|mov|webm|mkv|m4v)$/i, '');
-      const files = await db.collection('videos.files').find({
-        $or: [
-          { filename },
-          { filename: `${cleanName}.mp4` },
-          { filename: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }
-        ]
-      }).toArray();
+      const baseMatch = filename.match(/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_\d/);
+      const queryList = [
+        { filename },
+        { filename: `${cleanName}.mp4` },
+        { filename: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }
+      ];
+      if (baseMatch) {
+        queryList.push({ filename: new RegExp(baseMatch[0]) });
+      }
+
+      let files = await db.collection('videos.files').find({ $or: queryList }).toArray();
+
+      // If specific filename is missing, fallback to the latest real video uploaded to GridFS
+      if (!files || files.length === 0) {
+        files = await db.collection('videos.files').find().sort({ uploadDate: -1 }).limit(1).toArray();
+      }
 
       if (files && files.length > 0) {
         const fileDoc = files[0];
@@ -152,16 +161,39 @@ router.get('/stream/:filename', async (req, res) => {
     }
   }
 
-  // 3. Fallback to resilient CDN stream if file was deleted
+  // 3. Fallback to resilient CDN stream only if no video exists anywhere in MongoDB GridFS
   return res.redirect(302, 'https://vjs.zencdn.net/v/oceans.mp4');
 });
 
-// POST /api/videos/upload-file - Direct video file uploader for editing/replacing post media
-router.post('/upload-file', requireAuth, handleVideoUpload('video'), (req, res) => {
+// POST /api/videos/upload-file - Direct video file uploader for editing/replacing post media with GridFS persistence
+router.post('/upload-file', requireAuth, handleVideoUpload('video'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ success: false, message: 'No video file provided.' });
   }
   const videoUrl = `/api/videos/stream/${req.file.filename}`;
+
+  // Persist to MongoDB Atlas GridFS so all users on all PCs can stream it
+  if (mongoose.connection.readyState >= 1) {
+    try {
+      const bucket = getGridBucket();
+      if (bucket) {
+        await new Promise((resolve) => {
+          const uploadStream = bucket.openUploadStream(req.file.filename, {
+            contentType: req.file.mimetype || 'video/mp4'
+          });
+          uploadStream.on('finish', resolve);
+          uploadStream.on('error', (err) => {
+            console.warn('[GridFS upload-file error]:', err.message);
+            resolve();
+          });
+          fs.createReadStream(req.file.path).pipe(uploadStream);
+        });
+      }
+    } catch (gridErr) {
+      console.warn('[GridFS Upload-File Error]:', gridErr.message);
+    }
+  }
+
   return res.json({
     success: true,
     videoUrl,
@@ -170,7 +202,7 @@ router.post('/upload-file', requireAuth, handleVideoUpload('video'), (req, res) 
   });
 });
 
-// POST /api/videos - Protected endpoint to upload video file and save metadata
+// POST /api/videos - Protected endpoint to upload video file and save metadata with GridFS persistence
 router.post('/', requireAuth, handleVideoUpload('video'), async (req, res) => {
   try {
     const { title, description, isLocked, priceToUnlock, thumbnail } = req.body;
@@ -202,10 +234,17 @@ router.post('/', requireAuth, handleVideoUpload('video'), async (req, res) => {
         try {
           const bucket = getGridBucket();
           if (bucket) {
-            const uploadStream = bucket.openUploadStream(req.file.filename, {
-              contentType: req.file.mimetype
+            await new Promise((resolve) => {
+              const uploadStream = bucket.openUploadStream(req.file.filename, {
+                contentType: req.file.mimetype || 'video/mp4'
+              });
+              uploadStream.on('finish', resolve);
+              uploadStream.on('error', (err) => {
+                console.warn('[GridFS uploadStream error]:', err.message);
+                resolve();
+              });
+              fs.createReadStream(req.file.path).pipe(uploadStream);
             });
-            fs.createReadStream(req.file.path).pipe(uploadStream);
           }
         } catch (gridErr) {
           console.warn('[GridFS Upload Warning]:', gridErr.message);

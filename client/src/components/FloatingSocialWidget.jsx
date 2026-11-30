@@ -25,7 +25,7 @@ export default function FloatingSocialWidget({ customCreator }) {
   return (
     <>
       {/* Floating Action Buttons - Bottom Right (as shown in user's screenshot) */}
-      <aside aria-label="Direct creator messaging" className="fixed bottom-6 right-5 sm:right-6 z-40 flex flex-col items-center gap-2.5 sm:gap-3 select-none">
+      <aside aria-label="Direct creator messaging" className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 flex flex-col items-center gap-3 select-none">
         
         {/* Instagram Circular Floating Button */}
         <a
@@ -33,7 +33,7 @@ export default function FloatingSocialWidget({ customCreator }) {
           target="_blank"
           rel="noopener noreferrer"
           title={`Message Nicole on Instagram (@${cleanInstagram})`}
-          className="group relative w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center shadow-xl shadow-pink-900/30 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer text-white"
+          className="group relative w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center shadow-lg shadow-black/40 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer text-white"
           style={{
             background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)'
           }}
@@ -56,11 +56,11 @@ export default function FloatingSocialWidget({ customCreator }) {
           target="_blank"
           rel="noopener noreferrer"
           title={`Message Nicole on Telegram (@${cleanTelegram})`}
-          className="group relative w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center bg-[#0088cc] hover:bg-[#0099e6] shadow-xl shadow-cyan-900/30 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer text-white"
+          className="group relative w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center bg-[#229ED9] hover:bg-[#2094cc] shadow-lg shadow-black/40 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer text-white"
         >
-          {/* Telegram Airplane SVG Icon */}
+          {/* Pure Telegram Paper Plane SVG Icon */}
           <svg className="w-6 h-6 sm:w-6.5 sm:h-6.5 -translate-x-0.5 translate-y-0.5" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .37z" />
+            <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l-.313 4.674c.458 0 .66-.21.916-.457l2.199-2.138 4.573 3.378c.844.465 1.45.225 1.661-.785l2.997-14.125c.308-1.236-.473-1.797-1.272-1.439z" />
           </svg>
           {/* Hover Tooltip Label */}
           <span className="absolute right-14 bg-[#131722]/95 backdrop-blur-md text-white text-[11px] font-bold py-1 px-2.5 rounded-xl border border-white/10 shadow-lg pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
@@ -75,7 +75,7 @@ export default function FloatingSocialWidget({ customCreator }) {
           target={cleanWhatsapp ? "_blank" : undefined}
           rel={cleanWhatsapp ? "noopener noreferrer" : undefined}
           title="Message on WhatsApp"
-          className="group relative w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center bg-[#25D366] hover:bg-[#22bf5b] shadow-xl shadow-emerald-900/40 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer text-white"
+          className="group relative w-12 h-12 sm:w-13 sm:h-13 rounded-full flex items-center justify-center bg-[#25D366] hover:bg-[#20be5c] shadow-lg shadow-black/40 hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer text-white"
         >
           {/* WhatsApp Phone Receiver Bubble SVG Icon */}
           <svg className="w-6 h-6 sm:w-6.5 sm:h-6.5" viewBox="0 0 24 24" fill="currentColor">

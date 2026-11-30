@@ -425,17 +425,12 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
             postData.mediaType === 'video' ? (
               <div className="relative aspect-video w-full bg-black flex items-center justify-center group/video">
                 <video
-                  src={videoSrc || postData.mediaUrl || "https://vjs.zencdn.net/v/oceans.mp4"}
+                  src={videoSrc || postData.mediaUrl}
                   controls
                   playsInline
                   preload="metadata"
                   poster={getPostCover(postData)}
                   className="w-full h-full object-contain bg-black"
-                  onError={() => {
-                    if (videoSrc !== "https://vjs.zencdn.net/v/oceans.mp4") {
-                      setVideoSrc("https://vjs.zencdn.net/v/oceans.mp4");
-                    }
-                  }}
                 >
                   Your browser does not support HTML5 video.
                 </video>
