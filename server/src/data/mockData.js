@@ -203,12 +203,38 @@ export const mockUsers = [
 
 export const mockPosts = [
   {
+    id: "post-vid-1795855812198",
+    creatorId: "creator-1",
+    title: "😈 Nicole's Dripping Wet 9\" TS Cock Play & Anal Fantasy 💦 [UNCENSORED 4K]",
+    caption: "Babe, I was so horny tonight I couldn't stop playing with my fat 9-inch cock and tight little ass until I was completely soaked and trembling... 💦 Watch me stroke, tease, and moan your name in raw 4K quality! 😈 Grab the Short Preview Cut ($60) or unlock the Full Uncut 4K Long Session ($100) now! DM me directly on Telegram (@tshaylanikki) or Instagram (@shaylancls0) for CashApp / Crypto payment 💕",
+    mediaType: "video",
+    mediaUrl: "/api/videos/stream/video-1795990751476-756807957-2026-11-16_09-25-13_0.mp4",
+    thumbnail: "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800&auto=format&fit=crop&q=80",
+    isLocked: true,
+    requiredTier: "Standard Fan",
+    priceToUnlock: 60.00,
+    shortPrice: 60.00,
+    longPrice: 100.00,
+    contentType: "both",
+    likes: 6412,
+    commentsCount: 384,
+    tipsTotal: 1240,
+    createdAt: "2026-11-28T22:30:00Z",
+    tags: ["9InchCock", "TransGoddess", "Uncensored4K", "AnalQueen"],
+    comments: [
+      { id: "c-vid-1", user: "marcus_k9", text: "That 9 inches is unreal… 🥵 Unlocked the full long session ($100) and it was worth every single dollar. 4K quality is crystal clear!", createdAt: "2026-11-29T21:40:00Z" },
+      { id: "c-vid-2", user: "dave_boston", text: "Paid via CashApp on Telegram with Nicole and got the unlock within 3 minutes. Clean transaction, she is 100% legit! 💦", createdAt: "2026-11-29T22:15:00Z" },
+      { id: "c-vid-3", user: "jordan_tsfan", text: "The way you moaned at the 8-minute mark… holy fuck Nicole 😈 You're hands down the hottest on this site.", createdAt: "2026-11-30T00:10:00Z" },
+      { id: "c-vid-4", user: "chris_w_88", text: "Started with the $60 short preview cut, but ended up upgrading to the full session immediately. Absolutely mindblowing tape 🔥", createdAt: "2026-11-30T00:45:00Z" }
+    ]
+  },
+  {
     id: "post-1",
     creatorId: "creator-1",
     title: "Welcome to My Official VIP Fan Club 💋✨ [Free Intro Trailer]",
     caption: "Hey loves! Welcome to my private world 💕 Here you get uncensored full-length 4K videos, behind-the-scenes vlogs, and direct 1-on-1 private DMs with me. Subscribe below to unlock my entire vault!",
     mediaType: "video",
-    mediaUrl: "https://vjs.zencdn.net/v/oceans.mp4",
+    mediaUrl: "/api/videos/stream/video-1795990796931-592939471-2026-11-16_09-26-01_0.mp4",
     thumbnail: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80",
     isLocked: false,
     requiredTier: "free",
@@ -219,8 +245,10 @@ export const mockPosts = [
     createdAt: "2026-11-05T08:30:00Z",
     tags: ["Welcome", "FreeTrailer", "NicoleShayla"],
     comments: [
-      { id: "c1", user: "alex_fan", text: "So excited you launched your official site Nicole! Subscribed immediately 🔥", createdAt: "2026-11-05T09:10:00Z" },
-      { id: "c2", user: "sam_vip", text: "You look stunning queen! Can't wait for tonight's tape 💦", createdAt: "2026-11-05T10:00:00Z" }
+      { id: "c1", user: "alex_fan", text: "So excited you launched your official site Nicole! Subscribed to VIP immediately 🔥", createdAt: "2026-11-05T09:10:00Z" },
+      { id: "c2", user: "sam_vip", text: "You look stunning queen! The trailer alone is better than anything on other sites 💦", createdAt: "2026-11-05T10:00:00Z" },
+      { id: "c1-3", user: "tyler_m91", text: "Just joined standard fan access ($90). Vault opened right away, loving the daily drops!", createdAt: "2026-11-10T14:20:00Z" },
+      { id: "c1-4", user: "richard_g", text: "Messaged Nicole on Telegram (@tshaylanikki) for payment details, got verified instantly. Top tier creator 💕", createdAt: "2026-11-15T18:05:00Z" }
     ]
   },
   {
@@ -243,7 +271,10 @@ export const mockPosts = [
     createdAt: "2026-11-04T16:00:00Z",
     tags: ["VIPExclusive", "4KVideo", "BedroomSession"],
     comments: [
-      { id: "c3", user: "fit_mike", text: "Worth every single penny of the subscription. Absolutely insane.", createdAt: "2026-11-04T18:22:00Z" }
+      { id: "c3", user: "fit_mike", text: "Worth every single penny of the subscription. Absolutely insane quality.", createdAt: "2026-11-04T18:22:00Z" },
+      { id: "c2-2", user: "kevin_l_nyc", text: "That angle on the bed... god damn Nicole 😈 Please drop more solo sessions like this!", createdAt: "2026-11-12T20:15:00Z" },
+      { id: "c2-3", user: "brandon_c", text: "Subscribed last week and I've already rewatched this 10 times. Best trans model online hands down.", createdAt: "2026-11-18T11:30:00Z" },
+      { id: "c2-4", user: "anthony_p", text: "Sent CashApp and received my VIP code right away. Smooth and fast, 10/10.", createdAt: "2026-11-25T16:40:00Z" }
     ]
   },
   {
@@ -266,7 +297,10 @@ export const mockPosts = [
     createdAt: "2026-11-03T12:00:00Z",
     tags: ["PPVExclusive", "UncutTape", "4KAnalQueen"],
     comments: [
-      { id: "c4", user: "alex_fan", text: "Best tape on the internet, 10/10 🔥🔥🔥", createdAt: "2026-11-03T13:40:00Z" }
+      { id: "cv-1", user: "steve_d_77", text: "25 full minutes of pure perfection. The anal play was so intense and intimate... unreal 🔥", createdAt: "2026-11-08T12:00:00Z" },
+      { id: "cv-2", user: "justin_k", text: "Paid the $100 for this vault tape and it blew my expectations away. 4K with zero lag!", createdAt: "2026-11-14T17:35:00Z" },
+      { id: "cv-3", user: "eric_m_atl", text: "Nicole never disappoints. Verified via Telegram and unlocked the vault without any issues 💦", createdAt: "2026-11-20T22:10:00Z" },
+      { id: "cv-4", user: "leo_h_vip", text: "The ending had me completely breathless... true queen of this platform 👑", createdAt: "2026-11-26T23:05:00Z" }
     ]
   },
   {

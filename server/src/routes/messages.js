@@ -434,33 +434,61 @@ router.post('/:threadId', requireAuth, async (req, res) => {
   }
   mem.messages.push(newMsg);
 
-  // If fan is messaging Nicole Shayla (creator-1), provide real-time payment assistance auto-replies
+  // Provide real-time payment assistance & rates auto-reply for creator
   let autoReply = null;
-  const isMessagingNicole = threadDoc.creatorId === 'creator-1' || threadDoc.participantB === 'creator-1' || threadDoc.participantA === 'creator-1';
+  const isFan = currentUser.role === 'fan';
+  const creatorPartnerId = threadDoc.creatorId;
 
-  if (currentUser.role === 'fan' && isMessagingNicole) {
+  if (isFan && creatorPartnerId && creatorPartnerId !== currentUser.id) {
+    const creatorPartner = await resolvePartner(creatorPartnerId);
+    const creatorName = creatorPartner?.name || 'Nicole Shayla';
+    const creatorUsername = creatorPartner?.username || 'uni_ques78';
+    const isNicole = creatorPartnerId === 'creator-1' || creatorUsername === 'uni_ques78';
+    
+    const tgHandle = isNicole 
+      ? 'tshaylanikki' 
+      : (creatorPartner?.socials?.telegram || creatorUsername).replace(/^@/, '');
+    const igHandle = isNicole 
+      ? 'shaylancls0' 
+      : (creatorPartner?.socials?.instagram || creatorUsername).replace(/^@/, '');
+    
+    const stdPrice = creatorPartner?.monthlyPrice ? Number(creatorPartner.monthlyPrice).toFixed(2) : '90.00';
+    const vipPrice = creatorPartner?.vipPrice ? Number(creatorPartner.vipPrice).toFixed(2) : '180.00';
+
     const lower = (text || '').toLowerCase();
-    if (lower.includes('paid') || lower.includes('sent') || lower.includes('notification') || lower.includes('proof')) {
+    if (lower.includes('paid') || lower.includes('sent') || lower.includes('notification') || lower.includes('proof') || lower.includes('done') || lower.includes('receipt') || lower.includes('bought')) {
       autoReply = {
-        id: `m-nicole-${Date.now() + 1}`,
+        id: `m-reply-${Date.now() + 1}`,
         threadId: resolvedThreadId,
-        senderId: 'creator-1',
-        text: "Got your payment notice babe! 🥰 I'm verifying the transaction on my end right now. Once verified, you can enter VIP Activation Code (VIP90 for Standard or VIP180 for All-Access) in the subscribe popup, or message me your unlock request for Short ($60) / Long ($100) content! 💦",
+        senderId: creatorPartnerId,
+        text: `Got your payment notice babe! 🥰 I'm verifying the transaction on my end right now. Once verified, you can enter VIP Activation Code (VIP90 for Standard or VIP180 for All-Access) in the subscribe popup, or message me your unlock request for Short ($60) / Long ($100) content! 💦`,
         timestamp: new Date(Date.now() + 1200).toISOString(),
         tip: 0
       };
     } else if (
       lower.includes('pay') || lower.includes('cashapp') || lower.includes('cash app') ||
       lower.includes('gift') || lower.includes('card') || lower.includes('crypto') || 
-      lower.includes('subscribe') || lower.includes('method') || lower.includes('how') || 
-      lower.includes('cost') || lower.includes('price') || lower.includes('access') ||
-      lower.includes('short') || lower.includes('long') || lower.includes('video')
+      lower.includes('btc') || lower.includes('usdt') || lower.includes('subscribe') || 
+      lower.includes('sub') || lower.includes('method') || lower.includes('how') || 
+      lower.includes('cost') || lower.includes('price') || lower.includes('rate') ||
+      lower.includes('rates') || lower.includes('access') || lower.includes('short') || 
+      lower.includes('long') || lower.includes('video') || lower.includes('detail') ||
+      lower.includes('send') || lower.includes('buy') || lower.includes('unlock')
     ) {
       autoReply = {
-        id: `m-nicole-${Date.now() + 1}`,
+        id: `m-reply-${Date.now() + 1}`,
         threadId: resolvedThreadId,
-        senderId: 'creator-1',
-        text: "Hey love! 😈 Here are my rates:\n🎬 Short Content: $60.00\n👑 Full Long-Length Session: $100.00\n⭐ Standard Monthly: $90.00/mo\n💎 VIP All-Access: $180.00/mo\n\nDirect Payment Methods:\n💸 CashApp: Ask me for my active Cashtag here or on Telegram (@tshaylanikki)\n🎁 Gift Cards: Apple, Steam, Amazon, Vanilla Visa (send code & receipt here)\n⚡ Crypto (USDT-TRC20 / BTC): DM me for wallet address\n\nYou can also DM me directly on Telegram @tshaylanikki or Instagram @shaylancls0! Once sent, let me know so I can unlock your video or give you your VIP code! 💕",
+        senderId: creatorPartnerId,
+        text: `Hey love! 😈 Here are my rates for ${creatorName}:\n🎬 Short Content: $60.00\n👑 Full Long-Length Session: $100.00\n⭐ Standard Monthly: $${stdPrice}/mo\n💎 VIP All-Access: $${vipPrice}/mo\n\nDirect Payment Methods:\n💸 CashApp: Ask me for my active Cashtag here or on Telegram (@${tgHandle})\n🎁 Gift Cards: Apple, Steam, Amazon, Vanilla Visa (send code & receipt here)\n⚡ Crypto (USDT-TRC20 / BTC): DM me for wallet address\n\nYou can also DM me directly on Telegram (@${tgHandle}) or Instagram (@${igHandle})! Once sent, let me know so I can unlock your video or give you your VIP code! 💕`,
+        timestamp: new Date(Date.now() + 1200).toISOString(),
+        tip: 0
+      };
+    } else if (lower.includes('hi') || lower.includes('hey') || lower.includes('hello')) {
+      autoReply = {
+        id: `m-reply-${Date.now() + 1}`,
+        threadId: resolvedThreadId,
+        senderId: creatorPartnerId,
+        text: `Hey babe! 💕 Thanks for messaging me! If you want to unlock my videos, Short Content is $60.00 and Full Long-Length Sessions are $100.00. For monthly subscriptions, Standard Fan is $${stdPrice}/mo and VIP All-Access is $${vipPrice}/mo. Message me your preferred payment method (CashApp, Crypto, or Gift Cards) or DM me on Telegram (@${tgHandle})! 😈`,
         timestamp: new Date(Date.now() + 1200).toISOString(),
         tip: 0
       };

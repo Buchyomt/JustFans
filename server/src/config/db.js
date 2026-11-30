@@ -114,6 +114,66 @@ export const seedInitialData = async () => {
       );
     } catch (_vidErr) {}
 
+    // Synchronize realistic fan comments and ratings across Nicole's posts in MongoDB Atlas
+    for (const mp of mockPosts.filter(p => p.creatorId === 'creator-1')) {
+      await MongoPost.updateOne(
+        { id: mp.id },
+        {
+          $set: {
+            title: mp.title,
+            caption: mp.caption,
+            comments: mp.comments,
+            commentsCount: mp.comments.length,
+            likes: mp.likes,
+            shortPrice: mp.shortPrice || 60.00,
+            longPrice: mp.longPrice || 100.00,
+            priceToUnlock: mp.priceToUnlock || 60.00,
+            contentType: mp.contentType || 'both'
+          }
+        }
+      );
+    }
+
+    // Historical messages & thread updates to ensure old pricing ($60/mo) or old handles are replaced
+    try {
+      const msgsToUpdate = await MongoMessage.find({
+        $or: [
+          { text: /uni_ques78/ },
+          { text: /\$60(\.00)?\/mo/ },
+          { text: /VIP60/ }
+        ]
+      }).lean();
+
+      for (const m of msgsToUpdate) {
+        let textUpdated = m.text
+          .replace(/uni_ques78/g, 'tshaylanikki')
+          .replace(/VIP60/g, 'VIP90')
+          .replace(/\$60\.00\/mo/g, '$90.00/mo')
+          .replace(/\$60\/mo/g, '$90/mo')
+          .replace(/\$60\.00/g, '$90.00');
+        await MongoMessage.updateOne({ id: m.id }, { $set: { text: textUpdated } });
+      }
+
+      const threadsToUpdate = await MongoThread.find({
+        $or: [
+          { lastMessage: /uni_ques78/ },
+          { lastMessage: /\$60(\.00)?\/mo/ },
+          { lastMessage: /VIP60/ }
+        ]
+      }).lean();
+
+      for (const t of threadsToUpdate) {
+        let lastUpdated = t.lastMessage
+          .replace(/uni_ques78/g, 'tshaylanikki')
+          .replace(/VIP60/g, 'VIP90')
+          .replace(/\$60\.00\/mo/g, '$90.00/mo')
+          .replace(/\$60\/mo/g, '$90/mo');
+        await MongoThread.updateOne({ id: t.id }, { $set: { lastMessage: lastUpdated } });
+      }
+    } catch (msgSyncErr) {
+      console.warn('⚠️ [Message Sync Notice]:', msgSyncErr.message);
+    }
+
     const threadCount = await MongoThread.countDocuments();
     if (threadCount === 0) {
       console.log('🌱 [MongoDB Atlas] Seeding initial VIP thread...');

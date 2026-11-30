@@ -622,8 +622,35 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
             </div>
           </div>
 
+          {/* Real Fan Discussion & Feedback Preview (Builds Trust & Authenticity) */}
+          {comments.length > 0 && !showComments && (
+            <div className="mt-3.5 space-y-1.5">
+              {comments.slice(0, 2).map((c, i) => (
+                <div key={c.id || i} className="flex items-start gap-2 bg-[#0e121b]/50 px-3 py-2 rounded-xl border border-[#1f2638]/60 text-xs">
+                  <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-[#00aff0] to-purple-600 text-white flex items-center justify-center font-bold text-[10px] flex-shrink-0 mt-0.5">
+                    {c.user?.[0]?.toUpperCase() || 'F'}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-[#00aff0] text-[11px] mr-1.5">@{c.user}</span>
+                    <span className="text-gray-300 text-[11px] leading-relaxed">{c.text}</span>
+                  </div>
+                </div>
+              ))}
+              {comments.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => setShowComments(true)}
+                  className="text-[11px] text-gray-400 hover:text-[#00aff0] font-semibold pl-1 transition cursor-pointer flex items-center gap-1"
+                >
+                  <MessageCircle className="w-3 h-3 text-[#00aff0]" />
+                  <span>View all {comments.length} fan reviews & comments...</span>
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Quick Comment Bar (Always accessible for easy fan engagement) */}
-          <form onSubmit={handleAddComment} className="flex items-center gap-2 mt-4 pt-3 border-t border-[#1f2638]">
+          <form onSubmit={handleAddComment} className="flex items-center gap-2 mt-3 pt-3 border-t border-[#1f2638]">
             <input
               type="text"
               placeholder={isAuthenticated ? "Write a comment for Nicole..." : "Log in to join the conversation"}
