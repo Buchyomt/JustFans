@@ -229,7 +229,7 @@ export default function Navbar() {
                               className="w-full flex items-center gap-2.5 p-2 rounded-xl text-xs font-semibold text-gray-200 hover:text-white hover:bg-[#1a2030] transition"
                             >
                               <Sparkles className="w-4 h-4 text-[#00aff0]" />
-                              <span>Nicole's VIP Channel ($60/mo)</span>
+                              <span>Nicole's VIP Channel ($90/mo)</span>
                             </Link>
 
                             <Link

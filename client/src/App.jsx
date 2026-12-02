@@ -104,16 +104,18 @@ function AppLayout() {
   }
 
   // All other app routes include the Top App Navbar, Responsive Sidebar, and Social Media experience
+  const isMessagesPage = location.pathname.startsWith('/messages');
+
   return (
-    <div className="min-h-screen bg-[#0b0e14] text-slate-100 flex flex-col font-sans selection:bg-[#00aff0] selection:text-black">
+    <div className={`${isMessagesPage ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'} bg-[#0b0e14] text-slate-100 flex flex-col font-sans selection:bg-[#00aff0] selection:text-black`}>
       {/* Top Global Navbar */}
       <Navbar />
 
       {/* Main App Body with Responsive Sidebar and Content View */}
-      <div className="flex-1 flex w-full">
+      <div className={`flex-1 flex w-full ${isMessagesPage ? 'min-h-0 overflow-hidden' : ''}`}>
         <Sidebar />
 
-        <main className="flex-1 min-w-0 pb-20 md:pb-8">
+        <main className={`flex-1 min-w-0 ${isMessagesPage ? 'min-h-0 flex flex-col pb-[72px] md:pb-0 overflow-hidden' : 'pb-20 md:pb-8'}`}>
           <Routes>
             {/* Live Social Media Feed & Creator Browsing */}
             <Route path="/feed" element={<FeedPage />} />
@@ -175,7 +177,7 @@ function AppLayout() {
       <FloatingSocialWidget />
 
       {/* Global Trust & Legal Footer */}
-      <Footer />
+      {!isMessagesPage && <Footer />}
     </div>
   );
 }

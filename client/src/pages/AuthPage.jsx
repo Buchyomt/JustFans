@@ -457,96 +457,6 @@ export default function AuthPage({ initialMode = 'login' }) {
           {mode === 'login' ? (
             /* Login Fields */
             <>
-              <div className="space-y-2 mb-2">
-                <div className="p-3 bg-[#131b2c] border border-cyan-500/30 rounded-2xl flex items-start gap-2.5">
-                  <Crown className="w-4 h-4 text-cyan-400 mt-0.5 flex-shrink-0" />
-                  <div className="text-[11px] text-gray-300 leading-relaxed space-y-1">
-                    <p>
-                      <strong className="text-white">Creators & Models Login: </strong>
-                      Default password is <span className="text-cyan-400 font-mono font-bold bg-[#1b243b] px-1.5 py-0.5 rounded border border-cyan-500/20">password123</span>
-                    </p>
-                    <p className="text-[10px] text-gray-400">
-                      Tap a creator below to auto-fill credentials instantly:
-                    </p>
-                  </div>
-                </div>
-
-                {/* One-Click Quick Creator Fill Chips */}
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmailOrUsername('uni_ques78');
-                      setPassword('password123');
-                      setError('');
-                    }}
-                    className="p-2 bg-[#101522] hover:bg-[#1a2236] border border-[#232d46] hover:border-cyan-500/50 rounded-xl text-left transition flex items-center gap-2 group cursor-pointer"
-                  >
-                    <div className="w-6 h-6 rounded-full bg-cyan-500/20 text-cyan-400 font-black text-[10px] flex items-center justify-center flex-shrink-0">
-                      N
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-white truncate group-hover:text-cyan-400">Nicole Shayla</p>
-                      <p className="text-[9px] text-gray-400 truncate">@uni_ques78</p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmailOrUsername('chloe_rose');
-                      setPassword('password123');
-                      setError('');
-                    }}
-                    className="p-2 bg-[#101522] hover:bg-[#1a2236] border border-[#232d46] hover:border-pink-500/50 rounded-xl text-left transition flex items-center gap-2 group cursor-pointer"
-                  >
-                    <div className="w-6 h-6 rounded-full bg-pink-500/20 text-pink-400 font-black text-[10px] flex items-center justify-center flex-shrink-0">
-                      C
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-white truncate group-hover:text-pink-400">Chloe Rose</p>
-                      <p className="text-[9px] text-gray-400 truncate">@chloe_rose</p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmailOrUsername('sashafox_vip');
-                      setPassword('password123');
-                      setError('');
-                    }}
-                    className="p-2 bg-[#101522] hover:bg-[#1a2236] border border-[#232d46] hover:border-purple-500/50 rounded-xl text-left transition flex items-center gap-2 group cursor-pointer"
-                  >
-                    <div className="w-6 h-6 rounded-full bg-purple-500/20 text-purple-400 font-black text-[10px] flex items-center justify-center flex-shrink-0">
-                      S
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-white truncate group-hover:text-purple-400">Sasha Fox</p>
-                      <p className="text-[9px] text-gray-400 truncate">@sashafox_vip</p>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmailOrUsername('mayalin_ts');
-                      setPassword('password123');
-                      setError('');
-                    }}
-                    className="p-2 bg-[#101522] hover:bg-[#1a2236] border border-[#232d46] hover:border-amber-500/50 rounded-xl text-left transition flex items-center gap-2 group cursor-pointer"
-                  >
-                    <div className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-400 font-black text-[10px] flex items-center justify-center flex-shrink-0">
-                      M
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-white truncate group-hover:text-amber-400">Maya Lin</p>
-                      <p className="text-[9px] text-gray-400 truncate">@mayalin_ts</p>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
               <div className="auth-input-group">
                 <label className="auth-label">Email or Username</label>
                 <div className="auth-input-wrapper">
@@ -554,7 +464,7 @@ export default function AuthPage({ initialMode = 'login' }) {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. uni_ques78 or alex@example.com"
+                    placeholder="Enter your email or username"
                     value={emailOrUsername}
                     onChange={(e) => setEmailOrUsername(e.target.value)}
                     className="auth-input"
@@ -626,7 +536,7 @@ export default function AuthPage({ initialMode = 'login' }) {
                       <input
                         type="text"
                         required={role === 'creator'}
-                        placeholder="e.g. Nicole Shayla"
+                        placeholder="e.g. Your Stage Name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         className="auth-input"
@@ -688,7 +598,7 @@ export default function AuthPage({ initialMode = 'login' }) {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. uni_ques78 or your_handle"
+                    placeholder="e.g. your_handle"
                     value={username}
                     onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                     className="auth-input"

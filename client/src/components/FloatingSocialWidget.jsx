@@ -6,6 +6,11 @@ export default function FloatingSocialWidget({ customCreator }) {
   const location = useLocation();
   const [showWhatsappModal, setShowWhatsappModal] = useState(false);
 
+  // Hide floating widget on the dedicated Messages view so it never overlaps chat bubbles or the Send button
+  if (location.pathname.startsWith('/messages')) {
+    return null;
+  }
+
   // Default to Nicole Shayla official handles requested by user
   const telegramHandle = customCreator?.socials?.telegram || 'tshaylanikki';
   const instagramHandle = customCreator?.socials?.instagram || 'shaylancls0';
