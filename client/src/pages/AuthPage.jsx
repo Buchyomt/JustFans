@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { uploadVideoToServer } from '../utils/videoUpload';
+import { compressImageToDataUrl } from '../utils/imageCompress';
+import { extractVideoFrames } from '../utils/videoThumbnails';
+import { saveVideoToLocalCache } from '../utils/videoStorage';
 import '../styles/auth.css';
 import { 
   Mail, 
@@ -15,7 +19,9 @@ import {
   Eye,
   EyeOff,
   Check,
-  Crown
+  Crown,
+  Upload,
+  Flame
 } from 'lucide-react';
 
 export default function AuthPage({ initialMode = 'login' }) {
@@ -60,6 +66,95 @@ export default function AuthPage({ initialMode = 'login' }) {
 
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Optional uncensored post upload during subscriber/creator registration
+  const [showSignupUpload, setShowSignupUpload] = useState(false);
+  const [signupPostFile, setSignupPostFile] = useState(null);
+  const [signupPostTitle, setSignupPostTitle] = useState('');
+  const [signupPostCaption, setSignupPostCaption] = useState('');
+  const [signupPostMediaType, setSignupPostMediaType] = useState('video');
+  const [signupPostPreviewThumb, setSignupPostPreviewThumb] = useState('');
+  const [signupPostLocked, setSignupPostLocked] = useState(false);
+  const [signupPostPrice, setSignupPostPrice] = useState('60.00');
+  const [signupUploadStatus, setSignupUploadStatus] = useState('');
+
+  const handleSignupFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSignupPostFile(file);
+    if (!signupPostTitle.trim()) {
+      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      setSignupPostTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
+    }
+    if (file.type.startsWith('image/')) {
+      setSignupPostMediaType('image');
+      try {
+        const compressed = await compressImageToDataUrl(file, { maxWidth: 1280, maxHeight: 1280, quality: 0.85 });
+        setSignupPostPreviewThumb(compressed);
+      } catch {}
+    } else {
+      setSignupPostMediaType('video');
+      try {
+        const frames = await extractVideoFrames(file, 2);
+        if (frames?.[0]?.dataUrl) {
+          setSignupPostPreviewThumb(frames[0].dataUrl);
+        }
+      } catch {}
+    }
+  };
+
+  const publishPendingSignupPost = async () => {
+    if (!signupPostFile && !signupPostTitle.trim()) return;
+    const token = localStorage.getItem('justfans_auth_token');
+    if (!token) return;
+
+    const authedFetch = (url, options = {}) => {
+      const headers = { ...options.headers, Authorization: `Bearer ${token}` };
+      return fetch(url, { ...options, headers });
+    };
+
+    try {
+      let mediaUrl = '';
+      let thumbnail = signupPostPreviewThumb;
+
+      if (signupPostFile) {
+        if (signupPostMediaType === 'video') {
+          setSignupUploadStatus('Uploading your uncensored video...');
+          const upRes = await uploadVideoToServer(signupPostFile, authedFetch, (pct) => {
+            setSignupUploadStatus(`Uploading your uncensored video: ${pct}%...`);
+          });
+          mediaUrl = upRes.videoUrl;
+          await saveVideoToLocalCache(mediaUrl, signupPostFile);
+        } else {
+          setSignupUploadStatus('Uploading your uncensored photo...');
+          mediaUrl = await compressImageToDataUrl(signupPostFile, { maxWidth: 1280, maxHeight: 1280, quality: 0.85 });
+          thumbnail = mediaUrl;
+        }
+      }
+
+      setSignupUploadStatus('Publishing uncensored post...');
+      await authedFetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: signupPostTitle.trim() || 'My Uncensored Drop 🔥',
+          caption: signupPostCaption.trim(),
+          mediaType: signupPostMediaType,
+          mediaUrl,
+          thumbnail,
+          isLocked: signupPostLocked,
+          priceToUnlock: signupPostLocked ? (parseFloat(signupPostPrice) || 60.00) : 0,
+          shortPrice: signupPostLocked ? (parseFloat(signupPostPrice) || 60.00) : 0,
+          longPrice: signupPostLocked ? 100.00 : 0,
+          tags: ['Uncensored', 'NewMember']
+        })
+      });
+    } catch (postErr) {
+      console.warn('Initial uncensored post upload notice:', postErr);
+    } finally {
+      setSignupUploadStatus('');
+    }
+  };
 
   // Handle Google OAuth 2.0 full-page redirect callback (for mobile browsers where popups get blocked)
   useEffect(() => {
@@ -194,6 +289,7 @@ export default function AuthPage({ initialMode = 'login' }) {
 
         const res = await verifySignupCode(email.trim(), otpCode.trim());
         if (res.success) {
+          await publishPendingSignupPost();
           if (res.user?.role === 'creator') {
             navigate('/studio');
           } else {
@@ -246,6 +342,7 @@ export default function AuthPage({ initialMode = 'login' }) {
 
       if (res.success) {
         setShowGoogleSetupModal(false);
+        await publishPendingSignupPost();
         if (res.user?.role === 'creator') {
           navigate('/studio');
         } else {
@@ -331,6 +428,7 @@ export default function AuthPage({ initialMode = 'login' }) {
       });
       if (res.success) {
         setShowGoogleSetupModal(false);
+        await publishPendingSignupPost();
         if (res.user?.role === 'creator') {
           navigate('/studio');
         } else {
@@ -506,7 +604,7 @@ export default function AuthPage({ initialMode = 'login' }) {
                     onClick={() => setRole('fan')}
                   >
                     <span className="auth-role-title">⭐ Fan / Subscriber</span>
-                    <span className="auth-role-desc">Watch 4K uncut tapes, tip, comment & direct DMs</span>
+                    <span className="auth-role-desc">Watch 4K uncut tapes, upload uncensored posts, tip & direct DMs</span>
                   </div>
                   <div
                     className={`auth-role-option ${role === 'creator' ? 'selected' : ''}`}
@@ -682,6 +780,79 @@ export default function AuthPage({ initialMode = 'login' }) {
                   </button>
                 </div>
               </div>
+
+              {/* Uncensored Post Upload Option During Registration (Available to Every Subscriber & Creator) */}
+              <div className="p-3.5 bg-[#10141f] border border-cyan-500/30 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Flame className="w-4 h-4 text-rose-400 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-white truncate">Upload an Uncensored Post</p>
+                      <p className="text-[10px] text-gray-400">Included for every registering subscriber (optional now, or upload anytime on the feed)</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSignupUpload(!showSignupUpload)}
+                    className="px-2.5 py-1 bg-[#1a2236] hover:bg-[#232f4a] border border-cyan-500/40 text-cyan-300 text-[11px] font-bold rounded-lg transition cursor-pointer flex-shrink-0"
+                  >
+                    {showSignupUpload ? 'Hide' : '+ Attach'}
+                  </button>
+                </div>
+
+                {showSignupUpload && (
+                  <div className="space-y-2.5 pt-2 border-t border-[#1f2638]">
+                    <label className="w-full py-2.5 px-3 bg-[#181e2c] hover:bg-[#1f283b] border border-dashed border-cyan-500/50 rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-white cursor-pointer transition">
+                      <Upload className="w-4 h-4 text-[#00aff0]" />
+                      <span className="truncate">{signupPostFile ? `Selected: ${signupPostFile.name}` : 'Select Uncensored Video or Photo'}</span>
+                      <input
+                        type="file"
+                        accept="video/*,image/*"
+                        onChange={handleSignupFileSelect}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <input
+                      type="text"
+                      placeholder="Post Title (e.g. My Uncensored 4K Drop 💦)"
+                      value={signupPostTitle}
+                      onChange={(e) => setSignupPostTitle(e.target.value)}
+                      className="w-full bg-[#181e2c] border border-[#273148] rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#00aff0]"
+                    />
+
+                    <textarea
+                      rows="2"
+                      placeholder="Caption / description..."
+                      value={signupPostCaption}
+                      onChange={(e) => setSignupPostCaption(e.target.value)}
+                      className="w-full bg-[#181e2c] border border-[#273148] rounded-xl px-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#00aff0] resize-none"
+                    />
+
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-gray-300">
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={signupPostLocked}
+                          onChange={(e) => setSignupPostLocked(e.target.checked)}
+                          className="accent-[#00aff0]"
+                        />
+                        <span>Pay-Per-View Locked</span>
+                      </label>
+                      {signupPostLocked && (
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="1"
+                          value={signupPostPrice}
+                          onChange={(e) => setSignupPostPrice(e.target.value)}
+                          className="w-20 bg-[#181e2c] border border-[#273148] rounded-lg px-2 py-1 text-xs text-white font-bold"
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             /* Signup Step 2: 6-Digit Email Verification Code */
@@ -735,7 +906,9 @@ export default function AuthPage({ initialMode = 'login' }) {
             disabled={isSubmitting}
             className="auth-submit-btn"
           >
-            {isSubmitting 
+            {signupUploadStatus
+              ? signupUploadStatus
+              : isSubmitting 
               ? 'Processing...' 
               : mode === 'login' 
                 ? 'Sign In to JustFans' 

@@ -1,15 +1,21 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import multer from 'multer';
 import mongoose from 'mongoose';
 import { Video } from '../models/Video.js';
 import { Post } from '../models/Post.js';
 import { requireAuth } from '../middleware/auth.js';
-import { handleVideoUpload, UPLOAD_DIR } from '../middleware/upload.js';
+import { handleVideoUpload, UPLOAD_DIR, safeEnsureDir } from '../middleware/upload.js';
 import { mockPosts } from '../data/mockData.js';
 import { resolveTeaserCover } from './posts.js';
 
 const router = express.Router();
+
+const chunkUploadMiddleware = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 4 * 1024 * 1024 } // 4MB max per chunk (fits cleanly under Vercel 4.5MB body cap)
+}).single('chunk');
 
 // Helper to get raw MongoDB database instance (compatible with Mongoose 8 and Serverless)
 export const getMongoDB = () => {
@@ -122,6 +128,12 @@ router.get('/stream/:filename', async (req, res) => {
 
       let files = await db.collection('videos.files').find({ $or: queryList }).toArray();
 
+      // Prefer exact filename match over regex prefix match
+      const exactFile = files.find(f => f.filename === filename || f.filename === `${cleanName}.mp4`);
+      if (exactFile) {
+        files = [exactFile];
+      }
+
       // If specific filename is missing, fallback to the latest real video uploaded to GridFS
       if (!files || files.length === 0) {
         files = await db.collection('videos.files').find().sort({ uploadDate: -1 }).limit(1).toArray();
@@ -200,6 +212,130 @@ router.post('/upload-file', requireAuth, handleVideoUpload('video'), async (req,
     filename: req.file.filename,
     size: req.file.size
   });
+});
+
+// POST /api/videos/upload-chunk - Receive a video chunk (<= 2MB) for large video uploads on Serverless
+router.post('/upload-chunk', requireAuth, chunkUploadMiddleware, async (req, res) => {
+  try {
+    const { uploadId, chunkIndex } = req.body;
+    if (!uploadId || chunkIndex === undefined || !req.file?.buffer) {
+      return res.status(400).json({ success: false, message: 'Missing uploadId, chunkIndex, or chunk data.' });
+    }
+    const idx = Number(chunkIndex);
+
+    const db = getMongoDB();
+    if (db) {
+      await db.collection('video_upload_chunks').updateOne(
+        { uploadId, userId: req.user.id, chunkIndex: idx },
+        {
+          $set: {
+            uploadId,
+            userId: req.user.id,
+            chunkIndex: idx,
+            data: req.file.buffer,
+            createdAt: new Date()
+          }
+        },
+        { upsert: true }
+      );
+    } else {
+      // Local disk fallback when DB isn't connected
+      const chunkDir = path.join(UPLOAD_DIR, '_chunks', uploadId.replace(/[^a-zA-Z0-9_-]/g, ''));
+      safeEnsureDir(chunkDir);
+      fs.writeFileSync(path.join(chunkDir, `chunk-${idx}`), req.file.buffer);
+    }
+
+    return res.json({ success: true, chunkIndex: idx });
+  } catch (err) {
+    console.error('[Video Chunk Upload Error]:', err);
+    return res.status(500).json({ success: false, message: 'Failed to store video chunk.' });
+  }
+});
+
+// POST /api/videos/complete-chunk-upload - Assemble uploaded chunks into MongoDB Atlas GridFS
+router.post('/complete-chunk-upload', requireAuth, async (req, res) => {
+  try {
+    const { uploadId, totalChunks, originalName, mimeType } = req.body;
+    if (!uploadId || !totalChunks) {
+      return res.status(400).json({ success: false, message: 'Missing uploadId or totalChunks.' });
+    }
+
+    const ext = path.extname(originalName || '').toLowerCase() || '.mp4';
+    const cleanOrig = path.basename(originalName || 'video', ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 30);
+    const finalFilename = `video-${Date.now()}-${Math.round(Math.random() * 1e9)}-${cleanOrig}${ext}`;
+    const resolvedMime = mimeType || 'video/mp4';
+
+    const db = getMongoDB();
+    const bucket = getGridBucket();
+
+    if (db && bucket) {
+      const chunkDocs = await db.collection('video_upload_chunks')
+        .find({ uploadId, userId: req.user.id })
+        .sort({ chunkIndex: 1 })
+        .toArray();
+
+      if (!chunkDocs || chunkDocs.length < Number(totalChunks)) {
+        return res.status(400).json({
+          success: false,
+          message: `Incomplete chunk upload (${chunkDocs?.length || 0}/${totalChunks} chunks received).`
+        });
+      }
+
+      let totalSize = 0;
+      await new Promise((resolve, reject) => {
+        const uploadStream = bucket.openUploadStream(finalFilename, { contentType: resolvedMime });
+        uploadStream.on('finish', resolve);
+        uploadStream.on('error', reject);
+
+        for (const doc of chunkDocs) {
+          const buf = Buffer.isBuffer(doc.data) ? doc.data : Buffer.from(doc.data.buffer || doc.data);
+          totalSize += buf.length;
+          uploadStream.write(buf);
+        }
+        uploadStream.end();
+      });
+
+      // Clean up temporary chunks
+      await db.collection('video_upload_chunks').deleteMany({ uploadId, userId: req.user.id });
+
+      return res.json({
+        success: true,
+        videoUrl: `/api/videos/stream/${finalFilename}`,
+        filename: finalFilename,
+        size: totalSize
+      });
+    }
+
+    // Local disk fallback assembly
+    const chunkDir = path.join(UPLOAD_DIR, '_chunks', uploadId.replace(/[^a-zA-Z0-9_-]/g, ''));
+    safeEnsureDir(UPLOAD_DIR);
+    const outPath = path.join(UPLOAD_DIR, finalFilename);
+    const writeStream = fs.createWriteStream(outPath);
+    let totalSize = 0;
+    for (let i = 0; i < Number(totalChunks); i++) {
+      const chunkPath = path.join(chunkDir, `chunk-${i}`);
+      if (!fs.existsSync(chunkPath)) {
+        writeStream.close();
+        return res.status(400).json({ success: false, message: `Missing chunk ${i}.` });
+      }
+      const buf = fs.readFileSync(chunkPath);
+      totalSize += buf.length;
+      writeStream.write(buf);
+      fs.unlinkSync(chunkPath);
+    }
+    await new Promise((resolve) => writeStream.end(resolve));
+    try { fs.rmdirSync(chunkDir); } catch {}
+
+    return res.json({
+      success: true,
+      videoUrl: `/api/videos/stream/${finalFilename}`,
+      filename: finalFilename,
+      size: totalSize
+    });
+  } catch (err) {
+    console.error('[Complete Chunk Upload Error]:', err);
+    return res.status(500).json({ success: false, message: 'Failed to assemble uploaded video.' });
+  }
 });
 
 // POST /api/videos - Protected endpoint to upload video file and save metadata with GridFS persistence

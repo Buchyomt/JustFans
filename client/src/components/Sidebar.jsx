@@ -10,7 +10,8 @@ import {
   LayoutDashboard,
   LogIn,
   User,
-  Sparkles
+  Sparkles,
+  Upload
 } from 'lucide-react';
 
 export default function Sidebar() {
@@ -25,6 +26,9 @@ export default function Sidebar() {
     { to: '/bookmarks', label: 'Saved Posts', icon: Bookmark },
     ...(isAuthenticated ? [
       { to: '/profile', label: 'My Profile & Photos', icon: User }
+    ] : []),
+    ...(isAuthenticated && currentUser?.role !== 'creator' ? [
+      { to: '/feed?upload=1', label: 'Upload Uncensored', icon: Upload, highlight: true }
     ] : []),
     ...(currentUser?.role === 'creator' ? [
       { to: '/studio', label: 'Creator Studio', icon: LayoutDashboard, highlight: true }

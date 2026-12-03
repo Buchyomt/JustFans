@@ -8,7 +8,7 @@ import { UPLOAD_DIR } from '../middleware/upload.js';
 import { Video } from '../models/Video.js';
 import { Post, MongoPost } from '../models/Post.js';
 import { MongoUser } from '../models/User.js';
-import { saveBase64Image } from '../utils/imageSaver.js';
+import { saveBase64Image, saveBase64ImageToGridFS } from '../utils/imageSaver.js';
 
 const router = express.Router();
 
@@ -96,13 +96,13 @@ router.get('/', optionalAuth, async (req, res) => {
   // Sort descending by date
   posts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-  // Fetch up-to-date creator profiles from MongoDB Atlas so updated avatars show immediately
+  // Fetch up-to-date user/creator profiles from MongoDB Atlas so updated avatars show immediately
   const creatorsById = new Map();
   if (mongoose.connection.readyState >= 1) {
     try {
-      const dbCreators = await MongoUser.find({ role: 'creator' }).select('id name username avatar verified category').lean();
-      for (const c of dbCreators) {
-        creatorsById.set(c.id, c);
+      const dbUsers = await MongoUser.find().select('id name username avatar verified category role').lean();
+      for (const u of dbUsers) {
+        creatorsById.set(u.id, u);
       }
     } catch (_err) {}
   }
@@ -130,41 +130,50 @@ router.get('/:id', optionalAuth, async (req, res) => {
   });
 });
 
-// POST /api/posts - Upload/publish new post (PROTECTED by requireAuth)
+// POST /api/posts - Upload/publish new uncensored post (available to all registered creators & subscribers)
 router.post('/', requireAuth, async (req, res) => {
   const currentUser = req.user;
-  if (currentUser.role !== 'creator') {
-    return res.status(403).json({ success: false, message: "Only creators can publish posts." });
-  }
-
   const { title, caption, mediaType, mediaUrl, thumbnail, isLocked, requiredTier, priceToUnlock, shortPrice, longPrice, contentType, tags } = req.body;
 
-  if (!title) {
+  if (!title || !title.trim()) {
     return res.status(400).json({ success: false, message: "Post title is required." });
   }
 
   const postId = `post-${Date.now()}`;
-  const resolvedCover = resolveTeaserCover(thumbnail, mediaUrl, postId);
+  let finalMediaUrl = (mediaUrl || '').trim();
+  if (finalMediaUrl.startsWith('data:image/')) {
+    finalMediaUrl = await saveBase64ImageToGridFS(finalMediaUrl, 'post');
+  }
 
+  let resolvedCover = '';
+  if (thumbnail && thumbnail.startsWith('data:image/')) {
+    resolvedCover = await saveBase64ImageToGridFS(thumbnail, 'thumb');
+  } else {
+    resolvedCover = resolveTeaserCover(thumbnail, finalMediaUrl, postId);
+  }
+
+  const lockedFlag = Boolean(isLocked);
   const newPost = {
     id: postId,
     creatorId: currentUser.id,
-    title,
-    caption: caption || "",
+    title: title.trim(),
+    caption: (caption || "").trim(),
     mediaType: mediaType || "video",
-    mediaUrl: mediaUrl || "https://vjs.zencdn.net/v/oceans.mp4",
+    mediaUrl: finalMediaUrl || (mediaType === 'image'
+      ? 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800'
+      : ''),
     thumbnail: resolvedCover,
-    isLocked: Boolean(isLocked),
-    requiredTier: requiredTier || (isLocked ? "Standard Fan" : "free"),
-    priceToUnlock: Number(priceToUnlock) || Number(shortPrice) || 60.00,
-    shortPrice: Number(shortPrice) || 60.00,
-    longPrice: Number(longPrice) || 100.00,
+    isLocked: lockedFlag,
+    requiredTier: requiredTier || (lockedFlag ? "Standard Fan" : "free"),
+    priceToUnlock: lockedFlag ? (Number(priceToUnlock) || Number(shortPrice) || 60.00) : 0,
+    shortPrice: lockedFlag ? (Number(shortPrice) || 60.00) : 0,
+    longPrice: lockedFlag ? (Number(longPrice) || 100.00) : 0,
     contentType: contentType || "both",
     likes: 0,
     commentsCount: 0,
     tipsTotal: 0,
     createdAt: new Date().toISOString(),
-    tags: tags || ["Exclusive", "New"],
+    tags: tags || ["Uncensored", "Exclusive"],
     comments: [],
     unlockedUsers: []
   };
@@ -172,10 +181,12 @@ router.post('/', requireAuth, async (req, res) => {
   await Post.create(newPost);
   currentUser.postCount = (currentUser.postCount || 0) + 1;
 
+  const authorMap = new Map([[currentUser.id, currentUser]]);
+
   res.status(201).json({
     success: true,
-    message: "Post published successfully!",
-    post: enrichPost(newPost, currentUser)
+    message: "Uncensored post published successfully!",
+    post: enrichPost(newPost, currentUser, authorMap)
   });
 });
 
@@ -376,23 +387,51 @@ router.put('/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ success: false, message: "You can only edit your own posts." });
     }
 
-    const { title, caption, mediaUrl, mediaType, thumbnail, isLocked, priceToUnlock, tags } = req.body;
+    const { title, caption, mediaUrl, mediaType, thumbnail, isLocked, priceToUnlock, shortPrice, longPrice, contentType, tags } = req.body;
     const updates = {};
 
     if (title !== undefined) updates.title = title.trim();
     if (caption !== undefined) updates.caption = caption.trim();
-    if (mediaUrl !== undefined) updates.mediaUrl = mediaUrl.trim();
+    if (mediaUrl !== undefined) {
+      const cleanMedia = mediaUrl.trim();
+      updates.mediaUrl = cleanMedia.startsWith('data:image/')
+        ? await saveBase64ImageToGridFS(cleanMedia, 'post')
+        : cleanMedia;
+    }
     if (mediaType !== undefined) updates.mediaType = mediaType;
     if (thumbnail !== undefined) {
-      updates.thumbnail = resolveTeaserCover(thumbnail.trim(), updates.mediaUrl || post.mediaUrl, post.id);
-    } else if (mediaUrl !== undefined && (!post.thumbnail || post.thumbnail === '/FhNtifmVQAEZDgwy.jpg' || /\.(mp4|mov|webm|mkv|m4v)($|\?)/i.test(post.thumbnail))) {
-      updates.thumbnail = resolveTeaserCover(null, mediaUrl.trim(), post.id);
+      const cleanThumb = thumbnail.trim();
+      updates.thumbnail = cleanThumb.startsWith('data:image/')
+        ? await saveBase64ImageToGridFS(cleanThumb, 'thumb')
+        : resolveTeaserCover(cleanThumb, updates.mediaUrl || post.mediaUrl, post.id);
+    } else if (updates.mediaUrl !== undefined && (!post.thumbnail || post.thumbnail === '/FhNtifmVQAEZDgwy.jpg' || /\.(mp4|mov|webm|mkv|m4v)($|\?)/i.test(post.thumbnail))) {
+      updates.thumbnail = resolveTeaserCover(null, updates.mediaUrl, post.id);
     }
     if (isLocked !== undefined) updates.isLocked = Boolean(isLocked);
     if (priceToUnlock !== undefined) updates.priceToUnlock = Number(priceToUnlock);
+    if (shortPrice !== undefined) updates.shortPrice = Number(shortPrice);
+    if (longPrice !== undefined) updates.longPrice = Number(longPrice);
+    if (contentType !== undefined) updates.contentType = contentType;
     if (tags !== undefined) updates.tags = Array.isArray(tags) ? tags : [tags];
 
     const updatedPost = await Post.update(req.params.id, updates);
+
+    // Sync Video collection if this post has a matching video document
+    if (updates.mediaUrl || updates.title || updates.caption) {
+      try {
+        const { MongoVideo } = await import('../models/Video.js');
+        if (mongoose.connection.readyState >= 1) {
+          const vidSet = {};
+          if (updates.title) vidSet.title = updates.title;
+          if (updates.caption !== undefined) vidSet.description = updates.caption;
+          if (updates.mediaUrl) vidSet.videoUrl = updates.mediaUrl;
+          if (updates.thumbnail) vidSet.thumbnail = updates.thumbnail;
+          if (Object.keys(vidSet).length > 0 && post.mediaUrl) {
+            await MongoVideo.updateMany({ videoUrl: post.mediaUrl }, { $set: vidSet });
+          }
+        }
+      } catch (_syncErr) {}
+    }
 
     // Also sync mockPosts in memory
     const mockIdx = mockPosts.findIndex(p => p.id === req.params.id);
@@ -400,10 +439,12 @@ router.put('/:id', requireAuth, async (req, res) => {
       mockPosts[mockIdx] = { ...mockPosts[mockIdx], ...updates };
     }
 
+    const authorMap = new Map([[currentUser.id, currentUser]]);
+
     return res.json({
       success: true,
       message: "Post updated successfully!",
-      post: enrichPost(updatedPost, currentUser)
+      post: enrichPost(updatedPost, currentUser, authorMap)
     });
   } catch (err) {
     console.error('[Edit Post Error]:', err);

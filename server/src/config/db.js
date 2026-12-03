@@ -54,13 +54,12 @@ export const seedInitialData = async () => {
       console.log('🌱 [MongoDB Atlas] Seeding default posts...');
       await MongoPost.insertMany(mockPosts);
     } else {
-      // Ensure all seeded posts have their titles, shortPrice ($60), and longPrice ($100) synchronized
+      // Backfill shortPrice/longPrice/contentType ONLY if missing — never overwrite creator edits!
       for (const mp of mockPosts) {
         await MongoPost.updateOne(
-          { id: mp.id },
+          { id: mp.id, shortPrice: { $exists: false } },
           {
             $set: {
-              title: mp.title,
               shortPrice: mp.shortPrice || 60.00,
               longPrice: mp.longPrice || 100.00,
               contentType: mp.contentType || 'both'
@@ -84,13 +83,19 @@ export const seedInitialData = async () => {
       }
     );
 
-    // Explicitly update Nicole's recent number-title video post to seductive and erotic title & caption and permanent GridFS mediaUrl
+    // Only repair legacy broken post-vid-1795855812198 if it still points to the old missing URL or raw date title
     const eroticTitle = "😈 Nicole's Dripping Wet 9\" TS Cock Play & Anal Fantasy 💦 [UNCENSORED 4K]";
     const eroticCaption = "Babe, I was so horny tonight I couldn't stop playing with my fat 9-inch cock and tight little ass until I was completely soaked and trembling... 💦 Watch me stroke, tease, and moan your name in raw 4K quality! 😈 Grab the Short Preview Cut ($60) or unlock the Full Uncut 4K Long Session ($100) now! DM me directly on Telegram (@tshaylanikki) or Instagram (@shaylancls0) for CashApp / Crypto payment 💕";
     const realGridFSVideoUrl = "/api/videos/stream/video-1795855812168-359971415-2026-11-16_09-25-13_0.mp4";
 
     await MongoPost.updateMany(
-      { $or: [{ id: 'post-vid-1795855812198' }, { title: /2026.*09.*25/ }, { title: /Nicole.*Cock Play/ }] },
+      {
+        $or: [
+          { title: /2026.*09.*25/ },
+          { mediaUrl: /video-1795990751476/ },
+          { id: 'post-vid-1795855812198', mediaUrl: { $in: ['', null, 'https://vjs.zencdn.net/v/oceans.mp4'] } }
+        ]
+      },
       {
         $set: {
           title: eroticTitle,
@@ -108,7 +113,7 @@ export const seedInitialData = async () => {
     try {
       const { MongoVideo } = await import('../models/Video.js');
       await MongoVideo.updateMany(
-        { $or: [{ title: /2026.*09.*25/ }, { videoUrl: /video-1795990751476/ }, { title: /Nicole.*Cock Play/ }] },
+        { $or: [{ title: /2026.*09.*25/ }, { videoUrl: /video-1795990751476/ }] },
         {
           $set: {
             title: eroticTitle,
@@ -123,21 +128,14 @@ export const seedInitialData = async () => {
       );
     } catch (_vidErr) {}
 
-    // Synchronize realistic fan comments and ratings across Nicole's posts in MongoDB Atlas
+    // Only backfill comments if a seeded Nicole post currently has zero comments (preserve creator edits!)
     for (const mp of mockPosts.filter(p => p.creatorId === 'creator-1')) {
       await MongoPost.updateOne(
-        { id: mp.id },
+        { id: mp.id, 'comments.0': { $exists: false } },
         {
           $set: {
-            title: mp.title,
-            caption: mp.caption,
             comments: mp.comments,
-            commentsCount: mp.comments.length,
-            likes: mp.likes,
-            shortPrice: mp.shortPrice || 60.00,
-            longPrice: mp.longPrice || 100.00,
-            priceToUnlock: mp.priceToUnlock || 60.00,
-            contentType: mp.contentType || 'both'
+            commentsCount: mp.comments.length
           }
         }
       );

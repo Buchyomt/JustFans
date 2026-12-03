@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import PostCard from '../components/PostCard';
 import TipModal from '../components/TipModal';
 import SubscribeModal from '../components/SubscribeModal';
+import { uploadVideoToServer } from '../utils/videoUpload';
+import { extractVideoFrames } from '../utils/videoThumbnails';
+import { compressImageToDataUrl } from '../utils/imageCompress';
+import { saveVideoToLocalCache } from '../utils/videoStorage';
 import { 
   Sparkles, 
   Video, 
@@ -14,12 +18,15 @@ import {
   Flame, 
   CheckCircle2,
   MessageSquare,
-  Star
+  Star,
+  Upload,
+  X
 } from 'lucide-react';
 
 export default function FeedPage() {
   const { currentUser, isAuthenticated, authFetch } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [posts, setPosts] = useState([]);
   const [creators, setCreators] = useState([]);
@@ -33,15 +40,27 @@ export default function FeedPage() {
   const [activeTipPost, setActiveTipPost] = useState(null);
   const [activeSubCreator, setActiveSubCreator] = useState(null);
 
-  // New post form state (for creator)
+  // New uncensored post form state (available to all registered subscribers & creators)
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newCaption, setNewCaption] = useState('');
   const [newMediaUrl, setNewMediaUrl] = useState('');
   const [newMediaType, setNewMediaType] = useState('video');
+  const [newSelectedFile, setNewSelectedFile] = useState(null);
+  const [newThumbnail, setNewThumbnail] = useState('');
+  const [uploadProgressText, setUploadProgressText] = useState('');
   const [newIsLocked, setNewIsLocked] = useState(false);
-  const [newPrice, setNewPrice] = useState('4.99');
+  const [newPrice, setNewPrice] = useState('60.00');
   const [isPosting, setIsPosting] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('upload') === '1' && isAuthenticated) {
+      setShowCreateModal(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('upload');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, isAuthenticated]);
 
   // Subscriber Poll & Content Request Vault State
   const [pollOptions, setPollOptions] = useState([
@@ -125,29 +144,71 @@ export default function FeedPage() {
     fetchFeed();
   }, [filter, currentUser, creators.length]);
 
+  const handleFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setNewSelectedFile(file);
+    setUploadProgressText('');
+    if (!newTitle.trim()) {
+      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      setNewTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
+    }
+
+    if (file.type.startsWith('image/')) {
+      setNewMediaType('image');
+      try {
+        const compressed = await compressImageToDataUrl(file, { maxWidth: 1280, maxHeight: 1280, quality: 0.85 });
+        setNewMediaUrl(compressed);
+        setNewThumbnail(compressed);
+      } catch {}
+    } else {
+      setNewMediaType('video');
+      try {
+        const frames = await extractVideoFrames(file, 3);
+        if (frames && frames.length > 0) {
+          setNewThumbnail(frames[0].dataUrl);
+        }
+      } catch {}
+    }
+  };
+
   const handleCreatePost = async (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      navigate('/login?redirect=/studio');
+      navigate('/signup?redirect=/feed?upload=1');
       return;
     }
     if (!newTitle.trim()) return;
 
     setIsPosting(true);
+    setUploadProgressText('');
     try {
+      let resolvedMediaUrl = newMediaUrl;
+      if (newMediaType === 'video' && newSelectedFile) {
+        const uploadRes = await uploadVideoToServer(newSelectedFile, authFetch, (pct) => {
+          setUploadProgressText(`Uploading video: ${pct}%`);
+        });
+        resolvedMediaUrl = uploadRes.videoUrl;
+        await saveVideoToLocalCache(resolvedMediaUrl, newSelectedFile);
+      }
+
       const res = await authFetch('/api/posts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: newTitle,
-          caption: newCaption,
-          mediaUrl: newMediaUrl || (newMediaType === 'video' 
-            ? 'https://vjs.zencdn.net/v/oceans.mp4' 
-            : 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800'),
+          title: newTitle.trim(),
+          caption: newCaption.trim(),
+          mediaUrl: resolvedMediaUrl || (newMediaType === 'image'
+            ? 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=800'
+            : ''),
+          thumbnail: newThumbnail,
           mediaType: newMediaType,
           isLocked: newIsLocked,
-          priceToUnlock: newIsLocked ? parseFloat(newPrice) : 0,
-          requiredTier: newIsLocked ? "Standard Fan" : "free"
+          priceToUnlock: newIsLocked ? (parseFloat(newPrice) || 60.00) : 0,
+          shortPrice: newIsLocked ? (parseFloat(newPrice) || 60.00) : 0,
+          longPrice: newIsLocked ? 100.00 : 0,
+          requiredTier: newIsLocked ? "Standard Fan" : "free",
+          tags: ["Uncensored", "Exclusive"]
         })
       });
       const data = await res.json();
@@ -157,11 +218,15 @@ export default function FeedPage() {
         setNewTitle('');
         setNewCaption('');
         setNewMediaUrl('');
+        setNewSelectedFile(null);
+        setNewThumbnail('');
+        setUploadProgressText('');
       } else {
         alert(data.message || 'Error creating post');
       }
     } catch (err) {
       console.error('Post creation failed:', err);
+      alert(err.message || 'Upload failed while publishing post.');
     } finally {
       setIsPosting(false);
     }
@@ -224,26 +289,32 @@ export default function FeedPage() {
           </div>
         )}
 
-        {/* Creator Post Trigger (if creator) or Upload Action CTA */}
-        {currentUser?.role === 'creator' && (
+        {/* Upload Uncensored Post CTA (Available to every registered subscriber & creator) */}
+        {isAuthenticated && currentUser && (
           <div className="bg-[#131722] border border-[#1f2638] rounded-3xl p-4 flex items-center justify-between gap-4 shadow-lg">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <img
-                src={currentUser.avatar}
-                alt={currentUser.name}
-                className="w-10 h-10 rounded-full object-cover border border-[#00aff0]"
+                src={currentUser.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100"}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.src = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100";
+                }}
+                className="w-10 h-10 rounded-full object-cover border border-[#00aff0] flex-shrink-0 bg-[#181f30]"
               />
-              <div>
-                <p className="text-xs font-bold text-white">Publish New Content</p>
-                <p className="text-[11px] text-gray-400">Share video tutorials, behind-the-scenes, or paywalled media</p>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <span>Upload Uncensored Post</span>
+                  <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">18+</span>
+                </p>
+                <p className="text-[11px] text-gray-400 truncate">Share uncensored videos, photos, or paywalled exclusives directly to the feed</p>
               </div>
             </div>
             <button
               onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2 bg-[#00aff0] hover:bg-[#0094cc] text-black font-extrabold text-xs rounded-xl flex items-center gap-1.5 shadow-md transition cursor-pointer"
+              className="px-4 py-2 bg-[#00aff0] hover:bg-[#0094cc] text-black font-extrabold text-xs rounded-xl flex items-center gap-1.5 shadow-md transition cursor-pointer flex-shrink-0"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Create Post</span>
+              <span>Upload Post</span>
             </button>
           </div>
         )}
@@ -681,11 +752,23 @@ export default function FeedPage() {
         />
       )}
 
-      {/* Create Post Modal */}
+      {/* Create Uncensored Post Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-[#131722] border border-[#273148] rounded-3xl p-6 max-w-lg w-full shadow-2xl relative">
-            <h3 className="font-extrabold text-lg text-white mb-4">Create New Creator Post</h3>
+          <div className="bg-[#131722] border border-[#273148] rounded-3xl p-6 max-w-lg w-full shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <h3 className="font-extrabold text-lg text-white">Upload Uncensored Post</h3>
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">18+ Uncensored</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-[#1f2638] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
             
             <form onSubmit={handleCreatePost} className="space-y-4">
               <div>
@@ -693,7 +776,7 @@ export default function FeedPage() {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. 4K Leg Routine & Mobility Prep"
+                  placeholder="e.g. Late Night Uncensored 4K Session 💦"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   className="w-full bg-[#1a2133] border border-[#2b354e] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#00aff0]"
@@ -701,37 +784,56 @@ export default function FeedPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Caption / Description</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Uncensored Caption / Description</label>
                 <textarea
                   rows="3"
-                  placeholder="Describe your workout, beat, or art process..."
+                  placeholder="Describe your uncensored video or photo post..."
                   value={newCaption}
                   onChange={(e) => setNewCaption(e.target.value)}
                   className="w-full bg-[#1a2133] border border-[#2b354e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#00aff0] resize-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1">Media Type</label>
+              {/* File Upload Dropzone */}
+              <div className="p-3.5 bg-[#0e121b] border border-dashed border-cyan-500/40 rounded-2xl space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
+                    <Upload className="w-4 h-4" />
+                    <span>Upload Video or Photo File</span>
+                  </span>
                   <select
                     value={newMediaType}
                     onChange={(e) => setNewMediaType(e.target.value)}
-                    className="w-full bg-[#1a2133] border border-[#2b354e] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"
+                    className="bg-[#1a2133] border border-[#2b354e] rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none"
                   >
                     <option value="video">Video</option>
-                    <option value="image">Photo / Artwork</option>
+                    <option value="image">Photo</option>
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1">Media Link (MP4/JPG)</label>
+                <label className="w-full py-3 px-4 bg-[#1a2133] hover:bg-[#232d45] border border-[#2d3a56] rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-white cursor-pointer transition">
+                  <Upload className="w-4 h-4 text-[#00aff0]" />
+                  <span>{newSelectedFile ? `Selected: ${newSelectedFile.name}` : 'Choose Video (.mp4, .mov) or Photo (.jpg, .png)'}</span>
                   <input
-                    type="url"
-                    placeholder="https://... or leave blank for sample"
-                    value={newMediaUrl}
+                    type="file"
+                    accept="video/*,image/*"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                  />
+                </label>
+
+                {uploadProgressText && (
+                  <p className="text-[11px] font-bold text-cyan-400">{uploadProgressText}</p>
+                )}
+
+                <div>
+                  <span className="text-[10px] text-gray-500 uppercase font-semibold">Or paste direct media link:</span>
+                  <input
+                    type="text"
+                    placeholder="https://..."
+                    value={newMediaUrl.startsWith('data:image/') ? '' : newMediaUrl}
                     onChange={(e) => setNewMediaUrl(e.target.value)}
-                    className="w-full bg-[#1a2133] border border-[#2b354e] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#00aff0]"
+                    className="w-full bg-[#1a2133] border border-[#2b354e] rounded-xl px-3 py-1.5 text-xs text-white mt-1 focus:outline-none focus:border-[#00aff0]"
                   />
                 </div>
               </div>
@@ -741,9 +843,9 @@ export default function FeedPage() {
                 <div>
                   <p className="text-xs font-bold text-white flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-[#00aff0]" />
-                    <span>Lock Content Behind Paywall</span>
+                    <span>Lock Behind Paywall (Optional)</span>
                   </p>
-                  <p className="text-[11px] text-gray-400">Require subscription or Pay-Per-View unlock</p>
+                  <p className="text-[11px] text-gray-400">Require Pay-Per-View unlock to view full uncensored media</p>
                 </div>
                 <input
                   type="checkbox"
@@ -755,7 +857,7 @@ export default function FeedPage() {
 
               {newIsLocked && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-400 mb-1">Pay-Per-View Unlock Price ($)</label>
+                  <label className="block text-xs font-semibold text-gray-400 mb-1">Unlock Price ($)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -778,9 +880,9 @@ export default function FeedPage() {
                 <button
                   type="submit"
                   disabled={isPosting}
-                  className="px-5 py-2.5 bg-[#00aff0] text-black font-extrabold text-xs rounded-xl shadow-lg transition cursor-pointer"
+                  className="px-5 py-2.5 bg-[#00aff0] hover:bg-[#0094cc] disabled:opacity-50 text-black font-extrabold text-xs rounded-xl shadow-lg transition cursor-pointer"
                 >
-                  {isPosting ? "Publishing..." : "Publish to Feed"}
+                  {isPosting ? (uploadProgressText || "Publishing...") : "Publish Uncensored Post"}
                 </button>
               </div>
             </form>

@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import ConfirmDeleteModal from './ConfirmDeleteModal';
 import { extractVideoFrames, formatVideoTime } from '../utils/videoThumbnails';
 import { saveVideoToLocalCache, getVideoFromLocalCache } from '../utils/videoStorage';
+import { uploadVideoToServer } from '../utils/videoUpload';
 import { 
   Heart, 
   MessageCircle, 
@@ -82,10 +83,7 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
     let isMounted = true;
     (async () => {
       if (post.mediaUrl) {
-        let cached = await getVideoFromLocalCache(post.mediaUrl);
-        if (!cached && post.id) {
-          cached = await getVideoFromLocalCache(post.id);
-        }
+        const cached = await getVideoFromLocalCache(post.mediaUrl);
         if (cached && isMounted) {
           setVideoSrc(cached);
           return;
@@ -238,23 +236,14 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
     }
   };
 
-  // Upload a replacement video file from disk
+  // Upload a replacement video file permanently to MongoDB GridFS (supports any size via chunking)
   const handleUploadReplacementVideo = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingFile(true);
-    setUploadMessage('Preparing replacement video...');
-
-    const localVideoId = `vid-${Date.now()}`;
-    const localVideoUrl = `/uploads/videos/${localVideoId}.mp4`;
+    setUploadMessage('Extracting preview frames & uploading video...');
 
     try {
-      // 1. Immediately cache in IndexedDB for instant zero-latency playback
-      window.__localVideoBlobs = window.__localVideoBlobs || {};
-      window.__localVideoBlobs[localVideoUrl] = URL.createObjectURL(file);
-      await saveVideoToLocalCache(localVideoUrl, file);
-      await saveVideoToLocalCache(localVideoId, file);
-
       // Extract real frames from uploaded video
       try {
         const frames = await extractVideoFrames(file, 6);
@@ -266,33 +255,21 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
         console.warn('Frame capture notice:', frameErr);
       }
 
-      let assignedUrl = localVideoUrl;
+      // Upload permanently to MongoDB Atlas GridFS (auto-chunks files > 3MB)
+      const uploadResult = await uploadVideoToServer(file, authFetch, (pct) => {
+        setUploadMessage(`Uploading video to cloud: ${pct}%...`);
+      });
 
-      // 2. If <= 4MB, attempt server upload to GridFS as well
-      if (file.size <= 4 * 1024 * 1024) {
-        try {
-          const formData = new FormData();
-          formData.append('video', file);
-          const res = await authFetch('/api/videos/upload-file', {
-            method: 'POST',
-            body: formData
-          });
-          const data = await res.json();
-          if (data.success && data.videoUrl) {
-            assignedUrl = data.videoUrl;
-            await saveVideoToLocalCache(data.videoUrl, file);
-            window.__localVideoBlobs[data.videoUrl] = URL.createObjectURL(file);
-          }
-        } catch (uploadErr) {
-          console.warn('Direct upload notice:', uploadErr);
-        }
-      }
+      const assignedUrl = uploadResult.videoUrl;
+      window.__localVideoBlobs = window.__localVideoBlobs || {};
+      window.__localVideoBlobs[assignedUrl] = URL.createObjectURL(file);
+      await saveVideoToLocalCache(assignedUrl, file);
 
       setEditMediaUrl(assignedUrl);
-      setUploadMessage(`✓ Ready to save: ${file.name}`);
+      setUploadMessage(`✓ Uploaded & ready to save: ${file.name}`);
     } catch (err) {
       console.error('Replacement video error:', err);
-      setUploadMessage('Error processing video file.');
+      setUploadMessage(`❌ Upload failed: ${err.message || 'Please try again.'}`);
     } finally {
       setUploadingFile(false);
     }
@@ -350,8 +327,13 @@ export default function PostCard({ post, onTip, onSubscribe, onDelete, onUpdate 
           >
             <img
               src={postData.creator?.avatar || "/FhNtifmVQAEZDgwy.jpg"}
-              alt={postData.creator?.name || "Creator"}
-              className="w-12 h-12 rounded-full object-cover border-2 border-[#00aff0]/60 group-hover:scale-105 transition-transform"
+              alt=""
+              onError={(e) => {
+                if (!e.currentTarget.src.endsWith('/FhNtifmVQAEZDgwy.jpg')) {
+                  e.currentTarget.src = '/FhNtifmVQAEZDgwy.jpg';
+                }
+              }}
+              className="w-12 h-12 rounded-full object-cover border-2 border-[#00aff0]/60 group-hover:scale-105 transition-transform bg-[#181f30]"
             />
             <div>
               <div className="flex items-center gap-1.5">

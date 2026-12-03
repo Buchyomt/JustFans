@@ -4,6 +4,7 @@ import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import { extractVideoFrames, extractSingleFrameAtTime, formatVideoTime } from '../utils/videoThumbnails';
 import { saveVideoToLocalCache, getVideoFromLocalCache } from '../utils/videoStorage';
 import { compressImageToDataUrl, dataUrlToBlob } from '../utils/imageCompress';
+import { uploadVideoToServer } from '../utils/videoUpload';
 import { 
   DollarSign, 
   TrendingUp, 
@@ -388,72 +389,40 @@ export default function CreatorStudioPage() {
       const activeThumbnail = customThumbnail || TEASER_PRESETS[Math.floor(Math.random() * TEASER_PRESETS.length)];
 
       if (mediaType === 'video' && selectedVideoFile) {
-        const localVideoId = `vid-${Date.now()}`;
-        const localVideoUrl = `/uploads/videos/${localVideoId}.mp4`;
-
-        // Cache video file in IndexedDB immediately for instant and persistent playback
-        try {
-          window.__localVideoBlobs = window.__localVideoBlobs || {};
-          window.__localVideoBlobs[localVideoUrl] = URL.createObjectURL(selectedVideoFile);
-          await saveVideoToLocalCache(localVideoUrl, selectedVideoFile);
-          await saveVideoToLocalCache(localVideoId, selectedVideoFile);
-        } catch (cacheErr) {
-          console.warn('Local caching notice:', cacheErr);
-        }
-
         let data = null;
-        // If file is <= 4MB, attempt direct multipart upload
-        if (selectedVideoFile.size <= 4 * 1024 * 1024) {
-          try {
-            const formData = new FormData();
-            formData.append('video', selectedVideoFile);
-            formData.append('title', title);
-            formData.append('description', caption);
-            formData.append('thumbnail', activeThumbnail);
-            formData.append('isLocked', isLocked);
-            formData.append('priceToUnlock', price);
-            formData.append('shortPrice', shortPrice);
-            formData.append('longPrice', longPrice);
-            formData.append('contentType', contentTypePreset);
 
+        // Upload permanently to MongoDB GridFS (uses single upload <= 3MB or chunked upload > 3MB)
+        try {
+          const uploadResult = await uploadVideoToServer(selectedVideoFile, authFetch);
+          if (uploadResult?.videoUrl) {
             const res = await authFetch('/api/videos', {
               method: 'POST',
-              body: formData
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                title,
+                description: caption,
+                videoUrl: uploadResult.videoUrl,
+                thumbnail: activeThumbnail,
+                isLocked,
+                priceToUnlock: isLocked ? parseFloat(price) : 0,
+                shortPrice: isLocked ? parseFloat(shortPrice) || 60 : 0,
+                longPrice: isLocked ? parseFloat(longPrice) || 100 : 0,
+                contentType: contentTypePreset
+              })
             });
-            if (res.ok) {
-              data = await res.json();
-            }
-          } catch (uploadErr) {
-            console.warn('Direct upload notice:', uploadErr);
+            data = await res.json();
           }
-        }
-
-        // If file is > 4MB or direct upload was rejected by serverless payload limits, register video metadata cleanly
-        if (!data || !data.success) {
-          const res = await authFetch('/api/videos', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              title,
-              description: caption,
-              videoUrl: localVideoUrl,
-              thumbnail: activeThumbnail,
-              isLocked,
-              priceToUnlock: isLocked ? parseFloat(price) : 0,
-              shortPrice: isLocked ? parseFloat(shortPrice) || 60 : 0,
-              longPrice: isLocked ? parseFloat(longPrice) || 100 : 0,
-              contentType: contentTypePreset
-            })
-          });
-          data = await res.json();
+        } catch (uploadErr) {
+          console.error('GridFS video upload error:', uploadErr);
+          alert(`Video upload failed: ${uploadErr.message || 'Please try again.'}`);
+          setSubmitting(false);
+          return;
         }
 
         if (data && data.success) {
-          if (data.video?.id) {
-            await saveVideoToLocalCache(data.video.id, selectedVideoFile);
-          }
           if (data.video?.videoUrl) {
             await saveVideoToLocalCache(data.video.videoUrl, selectedVideoFile);
+            window.__localVideoBlobs = window.__localVideoBlobs || {};
             window.__localVideoBlobs[data.video.videoUrl] = URL.createObjectURL(selectedVideoFile);
           }
           setPublishSuccess(true);
