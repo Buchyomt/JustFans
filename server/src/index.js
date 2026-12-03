@@ -12,6 +12,7 @@ import subscriptionsRoutes from './routes/subscriptions.js';
 import messagesRoutes from './routes/messages.js';
 import analyticsRoutes from './routes/analytics.js';
 import videosRoutes from './routes/videos.js';
+import imagesRoutes from './routes/images.js';
 import { connectDB } from './config/db.js';
 import mongoose from 'mongoose';
 
@@ -49,12 +50,38 @@ app.use(async (req, res, next) => {
   next();
 });
 
-// Fallback streamer for /uploads/videos/:filename so videos never fail or 404
+// Fallback streamer for /uploads/videos/:filename (and legacy image paths)
 app.get(['/uploads/videos/:filename', '/api/uploads/videos/:filename'], async (req, res) => {
-  const filename = req.params.filename;
+  const filename = path.basename(req.params.filename || '');
   const localFile = path.join(__dirname, '../uploads/videos', filename);
   if (fs.existsSync(localFile)) {
     return res.sendFile(localFile);
+  }
+
+  // If this is an image file (avatar, banner, thumb), check images GridFS bucket and NEVER redirect to oceans.mp4
+  const isImageFile = /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(filename) || /^(avatar|banner|thumb)-/i.test(filename);
+  if (isImageFile) {
+    if (mongoose.connection.readyState >= 1) {
+      try {
+        const db = mongoose.connection.db || (mongoose.connection.client ? mongoose.connection.client.db(mongoose.connection.name || 'justfans') : null);
+        if (db) {
+          const bucket = new mongoose.mongo.GridFSBucket(db, { bucketName: 'images' });
+          const files = await db.collection('images.files').find({ filename }).limit(1).toArray();
+          if (files && files.length > 0) {
+            const fileDoc = files[0];
+            res.writeHead(200, {
+              'Content-Length': fileDoc.length,
+              'Content-Type': fileDoc.contentType || 'image/jpeg',
+              'Cache-Control': 'public, max-age=31536000, immutable'
+            });
+            return bucket.openDownloadStreamByName(fileDoc.filename).pipe(res);
+          }
+        }
+      } catch (e) {
+        console.warn('[Uploads Image GridFS notice]:', e.message);
+      }
+    }
+    return res.status(404).json({ success: false, message: 'Image not found.' });
   }
 
   // Stream from MongoDB Atlas GridFS if present
@@ -141,7 +168,12 @@ const mountRoutes = (prefix = '') => {
   app.use(`${prefix}/messages`, messagesRoutes);
   app.use(`${prefix}/analytics`, analyticsRoutes);
   app.use(`${prefix}/videos`, videosRoutes);
+  app.use(`${prefix}/images`, imagesRoutes);
 };
+
+// Also stream legacy /uploads/avatars/:filename paths via images GridFS route
+app.use('/uploads/avatars', imagesRoutes);
+app.use('/api/uploads/avatars', imagesRoutes);
 
 mountRoutes('/api');
 mountRoutes('');

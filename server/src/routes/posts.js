@@ -1,11 +1,13 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import mongoose from 'mongoose';
 import { mockPosts, mockUsers } from '../data/mockData.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
 import { UPLOAD_DIR } from '../middleware/upload.js';
 import { Video } from '../models/Video.js';
 import { Post, MongoPost } from '../models/Post.js';
+import { MongoUser } from '../models/User.js';
 import { saveBase64Image } from '../utils/imageSaver.js';
 
 const router = express.Router();
@@ -39,8 +41,8 @@ export const resolveTeaserCover = (thumb, mediaUrl, seed) => {
 };
 
 // Helper to enrich post with creator details & viewer access
-const enrichPost = (post, currentUser) => {
-  const creator = mockUsers.find(u => u.id === post.creatorId);
+const enrichPost = (post, currentUser, creatorsById = null) => {
+  const creator = (creatorsById && creatorsById.get(post.creatorId)) || mockUsers.find(u => u.id === post.creatorId);
   const isSubscribed = currentUser?.subscriptions?.some(s => s.creatorId === post.creatorId);
   const isCreatorSelf = currentUser?.id === post.creatorId;
   const isPurchased = currentUser ? post.unlockedUsers?.includes(currentUser.id) : false;
@@ -94,7 +96,18 @@ router.get('/', optionalAuth, async (req, res) => {
   // Sort descending by date
   posts.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-  const enriched = posts.map(p => enrichPost(p, currentUser));
+  // Fetch up-to-date creator profiles from MongoDB Atlas so updated avatars show immediately
+  const creatorsById = new Map();
+  if (mongoose.connection.readyState >= 1) {
+    try {
+      const dbCreators = await MongoUser.find({ role: 'creator' }).select('id name username avatar verified category').lean();
+      for (const c of dbCreators) {
+        creatorsById.set(c.id, c);
+      }
+    } catch (_err) {}
+  }
+
+  const enriched = posts.map(p => enrichPost(p, currentUser, creatorsById));
 
   res.json({
     success: true,

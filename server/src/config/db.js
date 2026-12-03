@@ -183,6 +183,40 @@ export const seedInitialData = async () => {
       console.warn('⚠️ [Message Sync Notice]:', msgSyncErr.message);
     }
 
+    // Clean up any stale ephemeral avatar/banner paths from earlier Vercel uploads
+    try {
+      const brokenUsers = await MongoUser.find({
+        $or: [
+          { avatar: /^\/uploads\/(videos\/(avatar|banner)-|avatars\/)/ },
+          { banner: /^\/uploads\/(videos\/(avatar|banner)-|avatars\/)/ }
+        ]
+      }).lean();
+
+      const db = mongoose.connection.db || (mongoose.connection.client ? mongoose.connection.client.db(mongoose.connection.name || 'justfans') : null);
+      for (const bu of brokenUsers) {
+        const updates = {};
+        if (bu.avatar && /^\/uploads\/(videos\/(avatar|banner)-|avatars\/)/.test(bu.avatar)) {
+          const fname = bu.avatar.split('/').pop();
+          const exists = db ? await db.collection('images.files').countDocuments({ filename: fname }) : 0;
+          if (!exists) {
+            updates.avatar = bu.id === 'creator-1'
+              ? '/FhNtifmVQAEZDgwy.jpg'
+              : `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(bu.username || bu.id)}`;
+          }
+        }
+        if (bu.banner && /^\/uploads\/(videos\/(avatar|banner)-|avatars\/)/.test(bu.banner)) {
+          const fname = bu.banner.split('/').pop();
+          const exists = db ? await db.collection('images.files').countDocuments({ filename: fname }) : 0;
+          if (!exists) {
+            updates.banner = 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1200&auto=format&fit=crop&q=80';
+          }
+        }
+        if (Object.keys(updates).length > 0) {
+          await MongoUser.updateOne({ id: bu.id }, { $set: updates });
+        }
+      }
+    } catch (_imgCleanErr) {}
+
     const threadCount = await MongoThread.countDocuments();
     if (threadCount === 0) {
       console.log('🌱 [MongoDB Atlas] Seeding initial VIP thread...');

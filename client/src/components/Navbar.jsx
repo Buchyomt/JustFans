@@ -132,8 +132,11 @@ export default function Navbar() {
                   >
                     <img
                       src={currentUser?.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100"}
-                      alt={currentUser?.name || "User"}
-                      className="w-7 h-7 rounded-full object-cover border border-[#00aff0]/50"
+                      alt=""
+                      onError={(e) => {
+                        e.currentTarget.src = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100";
+                      }}
+                      className="w-7 h-7 rounded-full object-cover border border-[#00aff0]/50 bg-[#181f30]"
                     />
                     <span className="hidden sm:inline text-xs font-medium text-gray-200 truncate max-w-[100px]">
                       {currentUser?.name?.split(' ')[0]}
@@ -151,7 +154,14 @@ export default function Navbar() {
                         <>
                           <div className="px-3 py-2 border-b border-[#262c3d]/60 mb-2">
                             <div className="flex items-center gap-2 mb-1">
-                              <img src={currentUser.avatar} alt={currentUser.name} className="w-8 h-8 rounded-full object-cover border border-purple-500" />
+                              <img
+                                src={currentUser.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100"}
+                                alt=""
+                                onError={(e) => {
+                                  e.currentTarget.src = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100";
+                                }}
+                                className="w-8 h-8 rounded-full object-cover border border-purple-500 bg-[#181f30]"
+                              />
                               <div className="min-w-0">
                                 <p className="text-xs font-bold text-white truncate">{currentUser.name}</p>
                                 <p className="text-[10px] text-purple-400 font-semibold truncate">@{currentUser.username} · Model Owner</p>
@@ -199,7 +209,14 @@ export default function Navbar() {
                         <>
                           <div className="px-3 py-2.5 border-b border-[#262c3d]/60 mb-2">
                             <div className="flex items-center gap-2.5 mb-1.5">
-                              <img src={currentUser.avatar} alt={currentUser.name} className="w-9 h-9 rounded-full object-cover border border-[#00aff0]/60" />
+                              <img
+                                src={currentUser.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100"}
+                                alt=""
+                                onError={(e) => {
+                                  e.currentTarget.src = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100";
+                                }}
+                                className="w-9 h-9 rounded-full object-cover border border-[#00aff0]/60 bg-[#181f30]"
+                              />
                               <div className="min-w-0 flex-1">
                                 <p className="text-xs font-bold text-white truncate">{currentUser.name}</p>
                                 <p className="text-[10px] text-cyan-400 font-medium truncate">@{currentUser.username}</p>

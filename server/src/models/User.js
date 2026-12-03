@@ -12,6 +12,7 @@ const UserSchema = new mongoose.Schema({
   name: { type: String },
   role: { type: String, default: 'fan' },
   avatar: { type: String },
+  banner: { type: String },
   bio: { type: String },
   walletBalance: { type: Number, default: 50.00 },
   following: { type: [String], default: [] },
@@ -53,12 +54,9 @@ class UserModel {
     this.users = mockUsers;
   }
 
-  // Find user by unique ID (queries memory first, then MongoDB Atlas)
+  // Find user by unique ID (prefers fresh MongoDB Atlas record when connected)
   async findById(id) {
     if (!id) return null;
-    let user = this.users.find(u => u.id === id);
-    if (user) return user;
-
     if (mongoose.connection.readyState >= 1) {
       try {
         const doc = await MongoUser.findOne({ id }).lean();
@@ -72,7 +70,7 @@ class UserModel {
         console.error('[MongoUser findById Notice]:', err.message);
       }
     }
-    return null;
+    return this.users.find(u => u.id === id) || null;
   }
 
   findByIdSync(id) {
@@ -80,13 +78,10 @@ class UserModel {
     return this.users.find(u => u.id === id) || null;
   }
 
-  // Find user by Email (case-insensitive)
+  // Find user by Email (case-insensitive, prefers MongoDB Atlas when connected)
   async findByEmail(email) {
     if (!email) return null;
     const clean = email.toLowerCase().trim();
-    let user = this.users.find(u => u.email && u.email.toLowerCase() === clean);
-    if (user) return user;
-
     if (mongoose.connection.readyState >= 1) {
       try {
         const doc = await MongoUser.findOne({ email: clean }).lean();
@@ -100,7 +95,7 @@ class UserModel {
         console.error('[MongoUser findByEmail Notice]:', err.message);
       }
     }
-    return null;
+    return this.users.find(u => u.email && u.email.toLowerCase() === clean) || null;
   }
 
   findByEmailSync(email) {
@@ -108,13 +103,10 @@ class UserModel {
     return this.users.find(u => u.email && u.email.toLowerCase() === email.toLowerCase().trim()) || null;
   }
 
-  // Find user by Username (case-insensitive)
+  // Find user by Username (case-insensitive, prefers MongoDB Atlas when connected)
   async findByUsername(username) {
     if (!username) return null;
     const clean = username.toLowerCase().trim();
-    let user = this.users.find(u => u.username && u.username.toLowerCase() === clean);
-    if (user) return user;
-
     if (mongoose.connection.readyState >= 1) {
       try {
         const doc = await MongoUser.findOne({ username: clean }).lean();
@@ -128,7 +120,7 @@ class UserModel {
         console.error('[MongoUser findByUsername Notice]:', err.message);
       }
     }
-    return null;
+    return this.users.find(u => u.username && u.username.toLowerCase() === clean) || null;
   }
 
   findByUsernameSync(username) {
@@ -263,7 +255,7 @@ class UserModel {
 
   // Update existing user profile fields
   async update(id, updates = {}) {
-    const user = this.findById(id);
+    const user = await this.findById(id);
     if (!user) return null;
 
     const allowed = ['name', 'username', 'bio', 'avatar', 'banner', 'walletBalance'];

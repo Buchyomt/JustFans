@@ -5,13 +5,25 @@ import { User, MongoUser } from '../models/User.js';
 import { Post } from '../models/Post.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
 import { uploadAvatarMiddleware } from '../middleware/upload.js';
+import { saveBase64ImageToGridFS, saveFileToImagesGridFS } from '../utils/imageSaver.js';
 
 const router = express.Router();
 
 // GET /api/creators
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const { category, search } = req.query;
   let creators = mockUsers.filter(u => u.role === 'creator');
+
+  if (mongoose.connection.readyState >= 1) {
+    try {
+      const dbCreators = await MongoUser.find({ role: 'creator' }).select('-passwordHash').lean();
+      if (dbCreators && dbCreators.length > 0) {
+        creators = dbCreators;
+      }
+    } catch (err) {
+      console.warn('[GET /creators Mongo Notice]:', err.message);
+    }
+  }
 
   if (category && category !== 'All') {
     creators = creators.filter(c => c.category && c.category.toLowerCase().includes(category.toLowerCase()));
@@ -118,23 +130,23 @@ router.post('/:id/follow', requireAuth, (req, res) => {
   });
 });
 
-// POST /api/creators/avatar (PROTECTED - Upload image file or set URL)
-router.post('/avatar', requireAuth, uploadAvatarMiddleware, (req, res) => {
+// POST /api/creators/avatar (PROTECTED - Upload image file or set URL with GridFS persistence)
+router.post('/avatar', requireAuth, uploadAvatarMiddleware, async (req, res) => {
   try {
     let avatarUrl = '';
     if (req.file) {
-      avatarUrl = `/uploads/avatars/${req.file.filename}`;
+      avatarUrl = await saveFileToImagesGridFS(req.file);
     } else if (req.body.avatarUrl && req.body.avatarUrl.trim()) {
-      avatarUrl = req.body.avatarUrl.trim();
+      const rawUrl = req.body.avatarUrl.trim();
+      avatarUrl = rawUrl.startsWith('data:image/')
+        ? await saveBase64ImageToGridFS(rawUrl, 'avatar')
+        : rawUrl;
     } else {
       return res.status(400).json({ success: false, message: 'Please select an image file or provide an avatarUrl.' });
     }
 
     req.user.avatar = avatarUrl;
-    const creator = mockUsers.find(u => u.id === req.user.id);
-    if (creator) {
-      creator.avatar = avatarUrl;
-    }
+    await User.update(req.user.id, { avatar: avatarUrl });
 
     return res.json({
       success: true,

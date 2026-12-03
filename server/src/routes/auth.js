@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { requireAuth } from '../middleware/auth.js';
 import { sendVerificationEmail } from '../utils/mailer.js';
-import { saveBase64Image } from '../utils/imageSaver.js';
+import { saveBase64ImageToGridFS, saveFileToImagesGridFS } from '../utils/imageSaver.js';
 import { uploadAvatarMiddleware } from '../middleware/upload.js';
 
 const router = express.Router();
@@ -353,26 +353,26 @@ router.put('/profile', requireAuth, async (req, res) => {
       currentUser.bio = bio.trim();
     }
 
-    // Save base64 avatar or set avatar URL
+    // Save base64 avatar permanently to GridFS or set avatar URL
     if (avatar) {
       if (typeof avatar === 'string' && avatar.startsWith('data:image/')) {
-        currentUser.avatar = saveBase64Image(avatar, 'avatar');
+        currentUser.avatar = await saveBase64ImageToGridFS(avatar, 'avatar');
       } else {
         currentUser.avatar = avatar;
       }
     }
 
-    // Save base64 banner or set banner URL
+    // Save base64 banner permanently to GridFS or set banner URL
     if (banner) {
       if (typeof banner === 'string' && banner.startsWith('data:image/')) {
-        currentUser.banner = saveBase64Image(banner, 'banner');
+        currentUser.banner = await saveBase64ImageToGridFS(banner, 'banner');
       } else {
         currentUser.banner = banner;
       }
     }
 
-    // Update in User model
-    User.update(currentUser.id, {
+    // Update in User model and MongoDB Atlas
+    const updatedUser = await User.update(currentUser.id, {
       name: currentUser.name,
       username: currentUser.username,
       bio: currentUser.bio,
@@ -383,7 +383,7 @@ router.put('/profile', requireAuth, async (req, res) => {
     return res.json({
       success: true,
       message: 'Profile updated successfully!',
-      user: User.toSafeUser(currentUser)
+      user: User.toSafeUser(updatedUser || currentUser)
     });
   } catch (err) {
     console.error('[Profile Update Error]:', err);
@@ -395,12 +395,12 @@ router.put('/profile', requireAuth, async (req, res) => {
 });
 
 // POST /api/auth/upload-avatar - Direct image file upload for avatar or banner
-router.post('/upload-avatar', requireAuth, uploadAvatarMiddleware, (req, res) => {
+router.post('/upload-avatar', requireAuth, uploadAvatarMiddleware, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'No image file uploaded.' });
     }
-    const fileUrl = `/uploads/avatars/${req.file.filename}`;
+    const fileUrl = await saveFileToImagesGridFS(req.file);
     return res.json({
       success: true,
       url: fileUrl,

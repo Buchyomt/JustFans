@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { compressImageToDataUrl } from '../utils/imageCompress';
 import { 
   User, 
   Camera, 
@@ -18,18 +19,18 @@ import { Link } from 'react-router-dom';
 export default function ProfilePage() {
   const { currentUser, authFetch, updateProfile } = useAuth();
 
+  const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200";
+  const DEFAULT_BANNER = "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1200&auto=format&fit=crop&q=80";
+
   const [name, setName] = useState(currentUser?.name || '');
   const [username, setUsername] = useState(currentUser?.username || '');
   const [bio, setBio] = useState(currentUser?.bio || '');
   const [avatar, setAvatar] = useState(currentUser?.avatar || '');
-  const [banner, setBanner] = useState(
-    currentUser?.banner || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1200&auto=format&fit=crop&q=80'
-  );
+  const [banner, setBanner] = useState(currentUser?.banner || DEFAULT_BANNER);
 
   const [avatarPreview, setAvatarPreview] = useState(currentUser?.avatar || '');
-  const [bannerPreview, setBannerPreview] = useState(
-    currentUser?.banner || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=1200&auto=format&fit=crop&q=80'
-  );
+  const [bannerPreview, setBannerPreview] = useState(currentUser?.banner || DEFAULT_BANNER);
+  const [hasUnsavedMedia, setHasUnsavedMedia] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
@@ -37,6 +38,20 @@ export default function ProfilePage() {
 
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
+
+  // Keep local form fields in sync when currentUser loads
+  useEffect(() => {
+    if (!currentUser || hasUnsavedMedia) return;
+    setName(currentUser.name || '');
+    setUsername(currentUser.username || '');
+    setBio(currentUser.bio || '');
+    setAvatar(currentUser.avatar || '');
+    setAvatarPreview(currentUser.avatar || '');
+    if (currentUser.banner) {
+      setBanner(currentUser.banner);
+      setBannerPreview(currentUser.banner);
+    }
+  }, [currentUser?.id, currentUser?.avatar, currentUser?.banner]);
 
   // Preset avatars for fans
   const presetAvatars = [
@@ -48,8 +63,8 @@ export default function ProfilePage() {
     "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=300&auto=format&fit=crop&q=80"
   ];
 
-  // Handle avatar file upload
-  const handleAvatarFile = (e) => {
+  // Handle avatar file upload (compressed cleanly for mobile & serverless)
+  const handleAvatarFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -58,18 +73,19 @@ export default function ProfilePage() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result;
+    try {
+      const dataUrl = await compressImageToDataUrl(file, { maxWidth: 512, maxHeight: 512, quality: 0.85 });
       setAvatar(dataUrl);
       setAvatarPreview(dataUrl);
+      setHasUnsavedMedia(true);
       setErrorMsg('');
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      setErrorMsg('Could not read the selected image. Please try another photo.');
+    }
   };
 
-  // Handle banner file upload
-  const handleBannerFile = (e) => {
+  // Handle banner file upload (compressed cleanly for mobile & serverless)
+  const handleBannerFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -78,14 +94,15 @@ export default function ProfilePage() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result;
+    try {
+      const dataUrl = await compressImageToDataUrl(file, { maxWidth: 1280, maxHeight: 560, quality: 0.84 });
       setBanner(dataUrl);
       setBannerPreview(dataUrl);
+      setHasUnsavedMedia(true);
       setErrorMsg('');
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      setErrorMsg('Could not read the selected cover photo. Please try another photo.');
+    }
   };
 
   // Submit profile updates
@@ -111,8 +128,17 @@ export default function ProfilePage() {
       const data = await res.json();
       if (data.success) {
         setSuccessMsg('Your profile and photos have been updated successfully! ✨');
+        setHasUnsavedMedia(false);
         if (data.user) {
           updateProfile(data.user);
+          if (data.user.avatar) {
+            setAvatar(data.user.avatar);
+            setAvatarPreview(data.user.avatar);
+          }
+          if (data.user.banner) {
+            setBanner(data.user.banner);
+            setBannerPreview(data.user.banner);
+          }
         }
         setTimeout(() => setSuccessMsg(''), 4500);
       } else {
@@ -150,8 +176,13 @@ export default function ProfilePage() {
         {/* Cover Banner Area with Change Button */}
         <div className="relative h-44 sm:h-56 w-full bg-[#0e121b] overflow-hidden group">
           <img
-            src={bannerPreview}
-            alt="Cover Banner"
+            src={bannerPreview || DEFAULT_BANNER}
+            alt=""
+            onError={(e) => {
+              if (e.currentTarget.src !== DEFAULT_BANNER) {
+                e.currentTarget.src = DEFAULT_BANNER;
+              }
+            }}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#131722] via-transparent to-black/30 pointer-events-none" />
@@ -180,11 +211,16 @@ export default function ProfilePage() {
             
             {/* Avatar & Upload Trigger */}
             <div className="relative inline-block">
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl p-1 bg-[#131722] border-4 border-[#131722] shadow-2xl relative group">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl p-1 bg-[#131722] border-4 border-[#131722] shadow-2xl relative group overflow-hidden">
                 <img
-                  src={avatarPreview || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200"}
-                  alt={name || "Profile"}
-                  className="w-full h-full rounded-2xl object-cover"
+                  src={avatarPreview || DEFAULT_AVATAR}
+                  alt=""
+                  onError={(e) => {
+                    if (e.currentTarget.src !== DEFAULT_AVATAR) {
+                      e.currentTarget.src = DEFAULT_AVATAR;
+                    }
+                  }}
+                  className="w-full h-full rounded-2xl object-cover bg-[#181f30]"
                 />
                 <button
                   type="button"

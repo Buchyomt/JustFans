@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import { extractVideoFrames, extractSingleFrameAtTime, formatVideoTime } from '../utils/videoThumbnails';
 import { saveVideoToLocalCache, getVideoFromLocalCache } from '../utils/videoStorage';
+import { compressImageToDataUrl, dataUrlToBlob } from '../utils/imageCompress';
 import { 
   DollarSign, 
   TrendingUp, 
@@ -37,7 +38,7 @@ const TEASER_PRESETS = [
 ];
 
 export default function CreatorStudioPage() {
-  const { currentUser, authFetch, refreshUser } = useAuth();
+  const { currentUser, authFetch, refreshUser, updateProfile } = useAuth();
   const [analytics, setAnalytics] = useState(null);
   const [uploadedVideos, setUploadedVideos] = useState([]);
   const [previewVideo, setPreviewVideo] = useState(null);
@@ -300,15 +301,22 @@ export default function CreatorStudioPage() {
   const handleAvatarChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const formData = new FormData();
-    formData.append('avatar', file);
     try {
+      const compressedDataUrl = await compressImageToDataUrl(file, { maxWidth: 512, maxHeight: 512, quality: 0.85 });
+      const compressedBlob = dataUrlToBlob(compressedDataUrl);
+      const formData = new FormData();
+      formData.append('avatar', compressedBlob, 'avatar.jpg');
+
       const res = await authFetch('/api/creators/avatar', {
         method: 'POST',
         body: formData
       });
       const data = await res.json();
       if (data.success) {
+        if (data.avatar) {
+          updateProfile({ avatar: data.avatar });
+          setAnalytics(prev => prev ? { ...prev, creator: { ...prev.creator, avatar: data.avatar } } : prev);
+        }
         alert('Profile picture updated successfully!');
         fetchAnalytics();
         if (refreshUser) refreshUser();
@@ -317,6 +325,7 @@ export default function CreatorStudioPage() {
       }
     } catch (err) {
       console.error('Avatar upload error:', err);
+      alert('Network error while uploading profile picture.');
     }
   };
 
@@ -505,9 +514,14 @@ export default function CreatorStudioPage() {
         <div className="flex items-center gap-4">
           <div className="relative group cursor-pointer" title="Click to upload profile photo">
             <img
-              src={analytics?.creator?.avatar || currentUser?.avatar}
-              alt="Creator"
-              className="w-16 h-16 rounded-2xl object-cover border-2 border-purple-500 group-hover:opacity-75 transition"
+              src={analytics?.creator?.avatar || currentUser?.avatar || "/FhNtifmVQAEZDgwy.jpg"}
+              alt=""
+              onError={(e) => {
+                if (!e.currentTarget.src.endsWith('/FhNtifmVQAEZDgwy.jpg')) {
+                  e.currentTarget.src = '/FhNtifmVQAEZDgwy.jpg';
+                }
+              }}
+              className="w-16 h-16 rounded-2xl object-cover border-2 border-purple-500 group-hover:opacity-75 transition bg-[#181f30]"
             />
             <label className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 rounded-2xl opacity-0 group-hover:opacity-100 transition cursor-pointer">
               <Camera className="w-5 h-5 text-white" />

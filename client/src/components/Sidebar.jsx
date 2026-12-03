@@ -74,9 +74,12 @@ export default function Sidebar() {
               className="flex items-center gap-3 p-3 bg-[#131722] hover:bg-[#192133] rounded-2xl border border-[#273148] hover:border-[#00aff0]/40 transition group cursor-pointer"
             >
               <img
-                src={currentUser.avatar}
-                alt={currentUser.name}
-                className="w-10 h-10 rounded-full object-cover border border-[#00aff0] group-hover:scale-105 transition-transform"
+                src={currentUser.avatar || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100"}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.src = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100";
+                }}
+                className="w-10 h-10 rounded-full object-cover border border-[#00aff0] group-hover:scale-105 transition-transform bg-[#181f30]"
               />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-white truncate group-hover:text-[#00aff0] transition-colors">{currentUser.name}</p>
